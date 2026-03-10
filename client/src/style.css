@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-300: #a5b4fc;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-800: #3730a3;
-  --color-brand-900: #312e81;
-  --color-brand-950: #1e1b4b;
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-brand-800: #9a3412;
+  --color-brand-900: #7c2d12;
+  --color-brand-950: #431407;
 
   --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 16px rgba(16, 24, 40, 0.08);
   --shadow-hard: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
@@ -22,9 +22,9 @@
 }
 
 :root {
-  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
+  font-family: "Manrope", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color: #111111;
+  background: #f7f7f7;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -35,4 +35,8 @@ body,
 #root {
   height: 100%;
   margin: 0;
+}
+
+html.theme-bw {
+  filter: grayscale(1);
 }

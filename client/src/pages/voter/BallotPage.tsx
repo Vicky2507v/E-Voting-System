@@ -3,6 +3,9 @@ import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { api } from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
+import { resolveAssetUrl } from "../../utils/assets";
+import { createSimplePdfBlob } from "../../utils/pdf";
+import { useToast } from "../../contexts/ToastContext";
 
 type Election = { _id: string; title: string; state: string; status: string; startDate: string; endDate: string };
 type Candidate = { _id: string; candidateName: string; partyName: string; candidateImagePath?: string; partyLogoPath?: string };
@@ -16,6 +19,8 @@ export function BallotPage() {
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<any | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [alreadyVotedMessage, setAlreadyVotedMessage] = useState<string | null>(null);
+  const { showToast } = useToast();
 
   const activeElection = useMemo(() => elections.find((e) => e._id === electionId) || null, [elections, electionId]);
 
@@ -48,8 +53,14 @@ export function BallotPage() {
       const res = await api.post("/api/votes/confirm", { electionId, candidateId: selected._id, confirm: true });
       setReceipt(res.data.receipt);
       setSelected(null);
+      showToast("Vote recorded successfully.", "success");
     } catch (err: any) {
-      setError(err?.response?.data?.message || "Vote failed");
+      const message = err?.response?.data?.message || "Vote failed";
+      setError(message);
+      showToast(message, "error");
+      if (message.toLowerCase().includes("already voted")) {
+        setAlreadyVotedMessage("You have already voted in this election.");
+      }
     } finally {
       setConfirming(false);
     }
@@ -99,16 +110,23 @@ export function BallotPage() {
               className="flex-1"
               variant="secondary"
               onClick={() => {
-                const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" });
+                const blob = createSimplePdfBlob([
+                  "SecureVote Official Receipt",
+                  "",
+                  `Receipt ID: ${receipt.receiptId}`,
+                  `Election: ${receipt.electionName}`,
+                  `Date: ${new Date(receipt.date).toLocaleString()}`,
+                  `Status: ${receipt.status}`,
+                ]);
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = `${receipt.receiptId}.json`;
+                a.download = `${receipt.receiptId}.pdf`;
                 a.click();
                 URL.revokeObjectURL(url);
               }}
             >
-              Download Receipt
+              Download PDF Receipt
             </Button>
           </div>
         </Card>
@@ -152,21 +170,36 @@ export function BallotPage() {
 
         {error ? <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-rose-100">{error}</div> : null}
 
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {candidates.map((c) => (
-            <div key={c._id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200">
-                  {c.candidateImagePath ? <img src={(import.meta.env.VITE_API_URL || "http://localhost:5000") + c.candidateImagePath} alt="" className="h-full w-full object-cover" /> : null}
-                </div>
+            <div key={c._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-soft">
+              <div className="grid grid-cols-[1fr_auto] gap-3 p-4">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-extrabold text-slate-900">{c.candidateName}</div>
-                  <div className="text-xs text-slate-500">{c.partyName}</div>
+                  <div className="text-base font-extrabold text-slate-900">{c.candidateName}</div>
+                  <div className="text-sm text-slate-500">{c.partyName}</div>
+                </div>
+                <div className="flex gap-2">
+                  <div className="h-14 w-14 overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200">
+                    {c.candidateImagePath ? (
+                      <img src={resolveAssetUrl(c.candidateImagePath)} alt={c.candidateName} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center text-[10px] font-bold text-slate-400">NO IMG</div>
+                    )}
+                  </div>
+                  <div className="h-14 w-14 overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200">
+                    {c.partyLogoPath ? (
+                      <img src={resolveAssetUrl(c.partyLogoPath)} alt={c.partyName} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center text-[10px] font-bold text-slate-400">NO LOGO</div>
+                    )}
+                  </div>
                 </div>
               </div>
-              <Button className="mt-4 w-full" onClick={() => setSelected(c)} disabled={activeElection?.status !== "active"}>
-                Select Candidate
-              </Button>
+              <div className="p-4 pt-0">
+                <Button className="w-full" onClick={() => setSelected(c)} disabled={activeElection?.status !== "active"}>
+                  Select Candidate
+                </Button>
+              </div>
             </div>
           ))}
           {candidates.length === 0 ? (
@@ -207,7 +240,18 @@ export function BallotPage() {
           </Card>
         </div>
       ) : null}
+
+      {alreadyVotedMessage ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4">
+          <Card className="w-full max-w-md p-6 text-center">
+            <div className="text-xl font-extrabold text-slate-900">Vote Already Cast</div>
+            <div className="mt-2 text-sm text-slate-600">{alreadyVotedMessage}</div>
+            <div className="mt-5">
+              <Button onClick={() => setAlreadyVotedMessage(null)}>OK</Button>
+            </div>
+          </Card>
+        </div>
+      ) : null}
     </div>
   );
 }
-

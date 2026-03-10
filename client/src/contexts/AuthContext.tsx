@@ -67,12 +67,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const register = useCallback(async (form: FormData) => {
-    const res = await api.post("/api/auth/register", form, {
+    await api.post("/api/auth/register", form, {
       headers: { "Content-Type": "multipart/form-data" },
     });
-    const token = res.data.token as string;
-    localStorage.setItem(LS_TOKEN, token);
-    setState({ token, user: res.data.user, loading: false });
   }, []);
 
   const logout = useCallback(() => {
@@ -93,4 +90,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
-

@@ -17,7 +17,7 @@ function safeExt(mime) {
 }
 
 function makeUploader({ subdir, allowPdf = false }) {
-  const uploadRoot = path.resolve(process.cwd(), env.UPLOADS_DIR, subdir);
+  const uploadRoot = path.resolve(__dirname, "..", env.UPLOADS_DIR, subdir);
   ensureDir(uploadRoot);
 
   const storage = multer.diskStorage({
@@ -45,7 +45,7 @@ function makeUploader({ subdir, allowPdf = false }) {
 function makeMappedUploader({ fieldToSubdir, allowPdfFields = [] }) {
   const resolved = {};
   for (const [field, subdir] of Object.entries(fieldToSubdir)) {
-    const root = path.resolve(process.cwd(), env.UPLOADS_DIR, subdir);
+    const root = path.resolve(__dirname, "..", env.UPLOADS_DIR, subdir);
     ensureDir(root);
     resolved[field] = root;
   }
@@ -78,4 +78,3 @@ function makeMappedUploader({ fieldToSubdir, allowPdfFields = [] }) {
 }
 
 module.exports = { makeUploader, makeMappedUploader };
-

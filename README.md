@@ -13,11 +13,12 @@ Production-style **MERN** system with **JWT auth**, **RBAC**, **election lifecyc
 - `ADMIN` — manage elections & candidates, view live monitoring/results
 - `VOTER` — register, vote (state restricted), view receipt + notifications
 
-## Predefined credentials
+## Registration
 
-- **Super Admin**: `superadmin@gmail.com` / `sadmin123`
-- **Admin**: `admin@gmail.com` / `admin123`
-- **Voter**: login with **Voter ID + Password** (or email/username also supported)
+- First-time setup requires registration.
+- Register the **first Super Admin** from the Register page (Super Admin option).
+- Super Admin then creates state-wise Admins from the Admin Management panel.
+- Voters register once, then continue with normal login.
 
 ## Run locally
 
@@ -70,4 +71,3 @@ Directories:
 - Mongo query/operator sanitization enabled
 - **One vote per election** enforced via unique DB indexes
 - Closed elections are **locked** (no edits / no deletes / no voting)
-

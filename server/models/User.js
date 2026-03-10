@@ -13,6 +13,8 @@ const userSchema = new mongoose.Schema(
     state: { type: String, trim: true, index: true },
     idProofPath: { type: String },
     isActive: { type: Boolean, default: true },
+    resetPasswordTokenHash: { type: String },
+    resetPasswordExpiresAt: { type: Date },
   },
   { timestamps: true }
 );
@@ -23,4 +25,3 @@ const userSchema = new mongoose.Schema(
 const User = mongoose.model("User", userSchema);
 
 module.exports = { User, roles };
-

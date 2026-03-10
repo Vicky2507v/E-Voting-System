@@ -1,4 +1,6 @@
 const { Notification } = require("../models/Notification");
+const { User } = require("../models/User");
+const { notifyRole, notifyUser } = require("../services/notifications");
 
 async function listNotifications(req, res) {
   const { role } = req.user;
@@ -18,5 +20,18 @@ async function markRead(req, res) {
   res.json({ notification: n });
 }
 
-module.exports = { listNotifications, markRead };
+async function broadcast(req, res) {
+  const { mode, role, userId, channel, title, message } = req.validated.body;
+  if (mode === "role") {
+    await notifyRole(role, title, message);
+  } else {
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ message: "Target user not found" });
+    await notifyUser(user._id, title, message);
+  }
 
+  const channelMsg = channel === "email" || channel === "both" ? "Email dispatch simulated" : "Notification sent";
+  res.status(201).json({ ok: true, message: channelMsg });
+}
+
+module.exports = { listNotifications, markRead, broadcast };
