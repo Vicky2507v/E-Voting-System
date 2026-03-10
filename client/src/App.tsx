@@ -4,10 +4,13 @@ import { DashboardLayout } from "./layouts/DashboardLayout";
 import { AuthLayout } from "./layouts/AuthLayout";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { ElectionsPage } from "./pages/admin/ElectionsPage";
 import { CandidatesPage } from "./pages/admin/CandidatesPage";
 import { ResultsPage } from "./pages/admin/ResultsPage";
+import { VoterTrackerPage } from "./pages/admin/VoterTrackerPage";
+import { HistoryPage } from "./pages/admin/HistoryPage";
 import { SuperAdminsPage } from "./pages/super/SuperAdminsPage";
 import { BallotPage } from "./pages/voter/BallotPage";
 import { NotificationsPage } from "./pages/shared/NotificationsPage";
@@ -32,6 +35,14 @@ export function App() {
           </AuthLayout>
         }
       />
+      <Route
+        path="/forgot-password"
+        element={
+          <AuthLayout>
+            <ForgotPasswordPage />
+          </AuthLayout>
+        }
+      />
 
       <Route
         path="/app"
@@ -45,6 +56,8 @@ export function App() {
         <Route path="elections" element={<ElectionsPage />} />
         <Route path="candidates" element={<CandidatesPage />} />
         <Route path="results" element={<ResultsPage />} />
+        <Route path="history" element={<HistoryPage />} />
+        <Route path="voter-tracker" element={<VoterTrackerPage />} />
         <Route
           path="admins"
           element={
@@ -65,9 +78,8 @@ export function App() {
         <Route path="settings" element={<SettingsPage />} />
       </Route>
 
-      <Route path="/" element={<Navigate to="/app" replace />} />
-      <Route path="*" element={<Navigate to="/app" replace />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }
-

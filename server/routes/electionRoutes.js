@@ -7,6 +7,7 @@ const { validate } = require("../middleware/validate");
 const { asyncHandler } = require("../utils/asyncHandler");
 const {
   listElections,
+  listElectionHistory,
   getElection,
   createElection,
   updateElection,
@@ -21,6 +22,7 @@ const router = express.Router();
 router.use(authRequired);
 
 router.get("/", asyncHandler(listElections));
+router.get("/history", roleRequired("ADMIN", "SUPER_ADMIN"), asyncHandler(listElectionHistory));
 router.get(
   "/:id",
   validate(
