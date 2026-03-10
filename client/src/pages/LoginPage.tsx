@@ -2,7 +2,9 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
+import { PasswordInput } from "../components/ui/PasswordInput";
 import { useAuth } from "../contexts/AuthContext";
+import { useToast } from "../contexts/ToastContext";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -11,6 +13,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -18,9 +21,12 @@ export function LoginPage() {
     setLoading(true);
     try {
       await login(identifier, password);
+      showToast("Login successful.", "success");
       nav("/app");
     } catch (err: any) {
-      setError(err?.response?.data?.message || "Login failed");
+      const message = err?.response?.data?.message || "Login failed";
+      setError(message);
+      showToast(message, "error");
     } finally {
       setLoading(false);
     }
@@ -39,19 +45,18 @@ export function LoginPage() {
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
           />
-          <Input
+          <PasswordInput
             label="Password"
-            type="password"
-            placeholder="••••••••"
+            placeholder="********"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
 
         <div className="flex items-center justify-between">
-          <button type="button" className="text-sm font-bold text-brand-600 hover:text-brand-700 transition-colors">
+          <Link to="/forgot-password" className="text-sm font-bold text-brand-600 hover:text-brand-700 transition-colors">
             Forgot Password?
-          </button>
+          </Link>
           <Link to="/register" className="text-sm font-bold text-slate-600 hover:text-slate-900 transition-colors">
             Register to Vote
           </Link>
@@ -71,18 +76,7 @@ export function LoginPage() {
             </span>
           ) : "Sign In to Portal"}
         </Button>
-
-        <div className="pt-6 border-t border-slate-100">
-          <div className="text-center">
-            <p className="text-[0.7rem] uppercase tracking-wider font-bold text-slate-400 mb-3">Testing Credentials</p>
-            <div className="inline-flex flex-col gap-1 text-[0.75rem] text-slate-500 font-medium bg-slate-50 p-3 rounded-xl border border-slate-100">
-              <span className="flex justify-between gap-4"><span>Admin:</span> <code className="text-brand-700">admin@gmail.com / admin123</code></span>
-              <span className="flex justify-between gap-4"><span>Super:</span> <code className="text-brand-700">superadmin@gmail.com / sadmin123</code></span>
-            </div>
-          </div>
-        </div>
       </form>
     </div>
   );
 }
-

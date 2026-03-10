@@ -24,8 +24,10 @@ export function CandidatesPage() {
   const [elections, setElections] = useState<Election[]>([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [filterElectionId, setFilterElectionId] = useState<string>("");
+  const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [candidateName, setCandidateName] = useState("");
   const [partyName, setPartyName] = useState("");
   const [electionId, setElectionId] = useState("");
@@ -46,22 +48,32 @@ export function CandidatesPage() {
     load();
   }, [load]);
 
-  async function create() {
+  function resetForm() {
+    setEditingId(null);
+    setCandidateName("");
+    setPartyName("");
+    setElectionId("");
+    setStateName("");
+    setCandidateImage(null);
+    setPartyLogo(null);
+  }
+
+  async function save() {
     setError(null);
     try {
       const fd = new FormData();
       fd.set("candidateName", candidateName);
       fd.set("partyName", partyName);
-      fd.set("electionId", electionId);
-      fd.set("state", stateName);
+      if (!editingId) fd.set("electionId", electionId);
+      if (!editingId) fd.set("state", user?.role === "ADMIN" ? user.state || stateName : stateName);
       if (candidateImage) fd.set("candidateImage", candidateImage);
       if (partyLogo) fd.set("partyLogo", partyLogo);
-      await api.post("/api/candidates", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      setCandidateName("");
-      setPartyName("");
-      setStateName("");
-      setCandidateImage(null);
-      setPartyLogo(null);
+      if (editingId) {
+        await api.put(`/api/candidates/${editingId}`, fd, { headers: { "Content-Type": "multipart/form-data" } });
+      } else {
+        await api.post("/api/candidates", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      }
+      resetForm();
       await load();
     } catch (err: any) {
       setError(err?.response?.data?.message || "Failed to create candidate");
@@ -78,13 +90,19 @@ export function CandidatesPage() {
     }
   }
 
+  const filteredCandidates = candidates.filter((c) => {
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q || c.candidateName.toLowerCase().includes(q) || c.partyName.toLowerCase().includes(q);
+    return matchesSearch;
+  });
+
   return (
     <div className="grid gap-6">
       {canManage ? (
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-lg font-extrabold text-slate-900">Add New Candidate</div>
+              <div className="text-lg font-extrabold text-slate-900">{editingId ? "Edit Candidate" : "Add New Candidate"}</div>
               <div className="text-sm text-slate-500">Max 5 candidates per election. Upload candidate portrait and party logo.</div>
             </div>
           </div>
@@ -102,6 +120,7 @@ export function CandidatesPage() {
                   const el = elections.find((x) => x._id === id);
                   if (el) setStateName(el.state);
                 }}
+                disabled={Boolean(editingId)}
               >
                 <option value="">Select Election</option>
                 {elections.map((e) => (
@@ -111,7 +130,13 @@ export function CandidatesPage() {
                 ))}
               </select>
             </label>
-            <Input label="Representing State" value={stateName} onChange={(e) => setStateName(e.target.value)} placeholder="Auto-filled from election" />
+            <Input
+              label="Representing State"
+              value={user?.role === "ADMIN" ? user.state || stateName : stateName}
+              onChange={(e) => setStateName(e.target.value)}
+              placeholder="Auto-filled from election"
+              disabled={user?.role === "ADMIN"}
+            />
           </div>
 
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -127,9 +152,21 @@ export function CandidatesPage() {
 
           {error ? <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-rose-100">{error}</div> : null}
 
-          <div className="mt-4 flex justify-end">
-            <Button onClick={create} disabled={!candidateName || !partyName || !electionId || !stateName}>
-              Save Candidate
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            {editingId ? (
+              <Button variant="secondary" onClick={resetForm}>
+                Cancel
+              </Button>
+            ) : null}
+            <Button
+              onClick={save}
+              disabled={
+                !candidateName ||
+                !partyName ||
+                (editingId ? false : !electionId || !(user?.role === "ADMIN" ? user.state : stateName))
+              }
+            >
+              {editingId ? "Save Candidate" : "Add Candidate"}
             </Button>
           </div>
         </Card>
@@ -141,7 +178,8 @@ export function CandidatesPage() {
             <div className="text-lg font-extrabold text-slate-900">Manage Candidates</div>
             <div className="text-sm text-slate-500">Review, add, and manage election contestants.</div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input label="Search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search candidate or party" />
             <select
               className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700"
               value={filterElectionId}
@@ -172,20 +210,40 @@ export function CandidatesPage() {
               </tr>
             </thead>
             <tbody>
-              {candidates.map((c) => (
+              {filteredCandidates.map((c) => (
                 <tr key={c._id} className="border-b border-slate-100">
                   <td className="py-3 pr-4 font-semibold text-slate-900">{c.candidateName}</td>
                   <td className="py-3 pr-4 text-slate-700">{c.partyName}</td>
                   <td className="py-3 pr-4 text-slate-600">{c.state}</td>
                   <td className="py-3 pr-4 font-bold text-brand-700">{c.voteCount}</td>
                   <td className="py-3 text-right">
-                    <Button size="sm" variant="danger" onClick={() => remove(c._id)} disabled={!canManage}>
-                      Delete
-                    </Button>
+                    <div className="inline-flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setError(null);
+                          setEditingId(c._id);
+                          setCandidateName(c.candidateName);
+                          setPartyName(c.partyName);
+                          setElectionId(c.electionId);
+                          setStateName(c.state);
+                          setCandidateImage(null);
+                          setPartyLogo(null);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        disabled={!canManage}
+                      >
+                        Edit
+                      </Button>
+                      <Button size="sm" variant="danger" onClick={() => remove(c._id)} disabled={!canManage}>
+                        Delete
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
-              {candidates.length === 0 ? (
+              {filteredCandidates.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-8 text-center text-sm text-slate-500">
                     No candidates yet.
@@ -199,4 +257,3 @@ export function CandidatesPage() {
     </div>
   );
 }
-

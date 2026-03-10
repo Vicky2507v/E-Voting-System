@@ -51,7 +51,8 @@ async function main() {
   app.use(cookieParser());
   app.use(sanitizeRequest);
 
-  app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
+  app.use("/uploads", express.static(path.resolve(__dirname, env.UPLOADS_DIR)));
+  app.use("/uploads", express.static(path.resolve(__dirname, "..", env.UPLOADS_DIR)));
 
   app.get("/health", (req, res) => res.json({ ok: true }));
 
@@ -77,4 +78,3 @@ main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
-

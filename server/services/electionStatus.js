@@ -1,5 +1,6 @@
 function computeElectionStatus(election, now = new Date()) {
   if (election.locked) return "closed";
+  if (election.isReady === false) return now < election.startDate ? "upcoming" : "paused";
   if (election.isPaused) return "paused";
   if (now < election.startDate) return "upcoming";
   if (now > election.endDate) return "closed";
@@ -17,4 +18,3 @@ async function recomputeAndPersist(electionDoc) {
 }
 
 module.exports = { computeElectionStatus, recomputeAndPersist };
-
