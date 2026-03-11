@@ -1,51 +1,68 @@
 import React from "react";
+import { Card } from "../components/ui/Card";
+import { ShieldCheck } from "lucide-react";
+import { Badge } from "../components/ui/Badge";
 
 export function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-full bg-slate-50 flex items-center justify-center p-4">
-      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-[2rem] bg-white shadow-2xl md:grid-cols-2">
-        <div className="relative hidden flex-col justify-between bg-brand-600 p-12 text-white md:flex overflow-hidden">
-          {/* Decorative background elements */}
-          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-500/20 blur-3xl" />
-          <div className="absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-brand-900/20 blur-3xl" />
+  const points = [
+    "Verified login and registration flows",
+    "Clear voter, admin, and super-admin separation",
+    "Responsive UI with simplified ballot review",
+  ];
 
-          <div className="relative z-10">
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#fbfbfc] px-4 py-6 sm:px-6 lg:px-8">
+      <div className="grid w-full max-w-5xl gap-6 lg:grid-cols-[0.85fr_1.15fr] lg:h-[700px]">
+        <Card className="relative hidden overflow-hidden bg-brand-950 p-8 text-white sm:p-10 lg:flex lg:flex-col lg:justify-between" variant="solid">
+          <div className="relative z-10 space-y-8">
             <div className="flex items-center gap-3">
-              <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-lg shadow-brand-900/20">
-                <div className="h-5 w-5 rounded-full bg-brand-600" />
+              <div className="grid h-12 w-12 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
+                <ShieldCheck className="h-6 w-6" />
               </div>
-              <div className="text-xl font-bold tracking-tight">SecureVote</div>
+              <div>
+                <div className="text-xl font-bold tracking-tight">SecureVote</div>
+                <div className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-brand-300/80 font-bold">Official Portal</div>
+              </div>
             </div>
 
-            <div className="mt-20">
-              <h1 className="text-5xl font-extrabold tracking-tight leading-[1.1]">
-                Your Vote,
-                <br />
-                <span className="text-brand-300">Your Voice,</span>
-                <br />
-                Secured.
+            <div>
+              <Badge tone="secondary" className="border-white/10 bg-white/5 text-white/90">
+                Secure Environment
+              </Badge>
+              <h1 className="mt-6 text-4xl font-bold leading-[1.15] tracking-tight sm:text-5xl">
+                Election integrity, <br />
+                <span className="text-brand-300">digitally verified.</span>
               </h1>
-              <p className="mt-8 max-w-sm text-lg text-brand-50/90 leading-relaxed font-medium">
-                The next generation of digital democracy. Built with military-grade encryption to ensure every vote counts.
+              <p className="mt-6 text-base leading-relaxed text-brand-100/70">
+                A professional-grade voting system designed for absolute security, transparency, and ease of use.
               </p>
             </div>
           </div>
 
-          <div className="relative z-10 flex items-center gap-4 py-2 px-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 w-fit">
-            <div className="flex -space-x-2">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-8 w-8 rounded-full border-2 border-brand-600 bg-slate-200" />
-              ))}
+          <div className="relative z-10 space-y-3">
+            {points.map((point) => (
+              <div key={point} className="flex items-center gap-4 rounded-xl border border-white/5 bg-white/[0.03] px-4 py-3">
+                <div className="grid h-2 w-2 shrink-0 rounded-full bg-brand-300" />
+                <div className="text-xs font-semibold text-brand-50/80 tracking-tight">{point}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="flex flex-col p-6 sm:p-8 lg:p-12 border-neutral-200/60 shadow-shadow-soft overflow-y-auto">
+          <div className="mb-6 flex items-center gap-3 lg:hidden">
+            <div className="grid h-10 w-10 place-items-center rounded-lg bg-brand-950 text-white">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-            <div className="text-xs font-semibold text-brand-50">
-              Joined by <span className="text-white">2M+</span> verified voters
+            <div>
+              <div className="text-lg font-bold text-neutral-900">SecureVote</div>
+              <div className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-neutral-400 font-bold">Verified access</div>
             </div>
           </div>
-        </div>
-
-        <div className="flex flex-col justify-center p-8 lg:p-16">
-          {children}
-        </div>
+          <div className="flex-1 flex flex-col justify-center">
+            {children}
+          </div>
+        </Card>
       </div>
     </div>
   );

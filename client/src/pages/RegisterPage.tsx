@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { useAuth } from "../contexts/AuthContext";
@@ -44,66 +45,111 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
-      <div className="text-3xl font-extrabold tracking-tight text-slate-900">Voter Registration</div>
-      <div className="mt-2 text-slate-500 font-medium">Create your secure digital identity to participate in the upcoming elections.</div>
+    <div className="w-full">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <Badge tone="brand" className="!rounded-md !px-2 font-bold">Node Enrollment</Badge>
+        <Badge tone="neutral" className="!rounded-md !px-2 !bg-neutral-100 !text-neutral-500 !border-neutral-200">Identity-Verified Registration</Badge>
+      </div>
+      <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900">Voter Onboarding</h1>
+      <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-500">
+        Initialize your cryptographically shielded voter node.
+      </p>
 
-      <form onSubmit={onSubmit} className="mt-10 grid gap-6">
-        <div className="grid gap-6 md:grid-cols-2">
-          <Input label="Full Legal Name" placeholder="As per official ID" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          <Input label="Email Address" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <form onSubmit={onSubmit} className="mt-8 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Full Legal Name"
+            placeholder="As per primary ID"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            autoComplete="name"
+            className="!rounded-xl h-10"
+          />
+          <Input
+            label="Email Node"
+            placeholder="operator@system.gov"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            className="!rounded-xl h-10"
+          />
+          <Input
+            label="National Voter ID"
+            placeholder="VT-XXXX-XXXX"
+            value={voterId}
+            onChange={(e) => setVoterId(e.target.value)}
+            className="!rounded-xl h-10"
+          />
+          <Input 
+              label="Jurisdiction" 
+              placeholder="State / Region" 
+              value={state} 
+              onChange={(e) => setState(e.target.value)} 
+              className="!rounded-xl h-10"
+          />
+          <Input
+            label="Access Secret"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            hint="Min. 8 chars"
+            autoComplete="new-password"
+            className="!rounded-xl h-10"
+          />
+          <Input
+            label="Confirm Secret"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            error={pwdMismatch ? "Mismatch" : undefined}
+            autoComplete="new-password"
+            className="!rounded-xl h-10"
+          />
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} hint="Minimum 8 characters" />
-          <Input label="Confirm Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} error={pwdMismatch ? "Passwords do not match" : undefined} />
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          <Input label="Voter ID Number" placeholder="EX: VT-998877" value={voterId} onChange={(e) => setVoterId(e.target.value)} />
-          <Input label="State / Region" placeholder="Select your region" value={state} onChange={(e) => setState(e.target.value)} />
-        </div>
-
-        <div className="space-y-2">
-          <div className="text-sm font-bold text-slate-700 ml-1">ID Proof (Optional)</div>
-          <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-6 transition hover:bg-slate-50 hover:border-brand-300 cursor-pointer group">
-            <div className="text-center">
-              {idProof ? (
-                <div className="space-y-1">
-                  <div className="font-bold text-brand-600">{idProof.name}</div>
-                  <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">{Math.round(idProof.size / 1024)} KB</div>
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  <div className="font-bold text-slate-600 group-hover:text-brand-600 transition-colors">Click to upload or drag & drop</div>
-                  <div className="text-xs font-medium text-slate-400">PNG, JPG, WEBP, or PDF up to 10MB</div>
-                </div>
-              )}
+        <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 p-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+               <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Supporting Attachment (Optional)</div>
+               <div className="mt-1 text-xs font-bold text-neutral-950 truncate">
+                  {idProof ? idProof.name : "Initialize identity verification scan"}
+               </div>
             </div>
-            <input type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => setIdProof(e.target.files?.[0] || null)} />
-          </label>
+            <label className="shrink-0">
+              <div className="flex px-3 py-1.5 rounded-lg bg-white border border-neutral-200 text-[10px] font-bold text-brand-900 cursor-pointer hover:bg-neutral-50 shadow-sm">
+                {idProof ? "Replace" : "Upload File"}
+              </div>
+              <input
+                type="file"
+                className="hidden"
+                accept="image/*,application/pdf"
+                onChange={(e) => setIdProof(e.target.files?.[0] || null)}
+              />
+            </label>
+          </div>
         </div>
 
         {error ? (
-          <div className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 font-medium ring-1 ring-rose-200/50">
+          <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-[11px] font-bold text-danger-800 uppercase tracking-wide" role="alert">
             {error}
           </div>
         ) : null}
 
-        <div className="pt-4">
-          <Button type="submit" disabled={loading} className="w-full shadow-lg shadow-brand-500/20 py-6">
-            {loading ? "Creating account…" : "Complete Registration"}
+        <div className="pt-2">
+          <Button type="submit" loading={loading} fullWidth size="lg" className="h-12 !rounded-xl font-bold shadow-lg shadow-brand-950/20 bg-brand-950 hover:bg-neutral-900 transition-all">
+            Initialize Enrollment
           </Button>
         </div>
 
-        <div className="text-center text-sm font-bold text-slate-500">
-          Already registered?{" "}
-          <Link to="/login" className="text-brand-600 hover:text-brand-700 ml-1 transition-colors">
-            Sign in to your account
-          </Link>
+        <div className="text-center pt-2">
+          <p className="text-xs font-bold text-neutral-400">
+            Registered?{" "}
+            <Link to="/login" className="ml-1 text-brand-900 decoration-brand-200 underline underline-offset-4">
+              Portal Access
+            </Link>
+          </p>
         </div>
       </form>
     </div>
   );
 }
-

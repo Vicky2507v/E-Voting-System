@@ -1,7 +1,19 @@
 import React from "react";
 import clsx from "clsx";
 
-export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={clsx("rounded-2xl border border-slate-200 bg-white shadow-soft", className)}>{children}</div>;
+type CardProps = {
+  className?: string;
+  children: React.ReactNode;
+  variant?: "panel" | "subtle" | "solid";
+};
+
+export function Card({ className, children, variant = "panel" }: CardProps) {
+  const variants = {
+    panel: "border border-neutral-200/60 bg-white shadow-shadow-soft",
+    subtle: "border border-neutral-200/80 bg-neutral-50 shadow-sm",
+    solid: "border border-brand-950 bg-brand-950 text-white shadow-shadow-hard",
+  };
+
+  return <section className={clsx("rounded-xl overflow-hidden", variants[variant], className)}>{children}</section>;
 }
 

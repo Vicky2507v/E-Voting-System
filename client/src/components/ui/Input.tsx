@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import clsx from "clsx";
 
 type Props = React.InputHTMLAttributes<HTMLInputElement> & {
@@ -8,28 +8,31 @@ type Props = React.InputHTMLAttributes<HTMLInputElement> & {
 };
 
 export function Input({ label, hint, error, className, ...props }: Props) {
+  const fallbackId = useId();
+  const inputId = props.id || fallbackId;
+
   return (
-    <label className="block space-y-2">
-      {label ? <div className="text-sm font-bold text-slate-700 ml-1">{label}</div> : null}
-      <div className="relative group">
+    <label className="block space-y-1.5" htmlFor={inputId}>
+      {label ? <div className="ml-0.5 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-neutral-500">{label}</div> : null}
+      <div className="relative">
         <input
+          id={inputId}
           className={clsx(
-            "h-12 w-full rounded-2xl border-2 bg-slate-50/50 px-4 text-sm font-medium outline-none transition-all duration-200",
+            "h-10 w-full rounded-lg border bg-white px-3 text-sm font-medium text-neutral-900 shadow-sm outline-none transition-all duration-200 placeholder:text-neutral-400 hover:border-neutral-300 focus:border-brand-700/60 focus:ring-2 focus:ring-brand-700/5",
             error
-              ? "border-rose-100 bg-rose-50/30 text-rose-900 focus:border-rose-300 focus:bg-white"
-              : "border-slate-100 text-slate-900 group-hover:border-slate-200 focus:border-brand-300 focus:bg-white focus:ring-4 focus:ring-brand-500/5",
+              ? "border-danger-200 bg-danger-50/50 text-danger-900 focus:border-danger-400 focus:ring-danger-500/10"
+              : "border-neutral-200",
             className
           )}
           {...props}
         />
       </div>
       {error ? (
-        <div className="ml-1 text-xs font-semibold text-rose-600 flex items-center gap-1">
-          <span className="inline-block h-1 w-1 rounded-full bg-rose-600" />
+        <div className="ml-1 text-[11px] font-semibold text-danger-700" role="alert">
           {error}
         </div>
       ) : hint ? (
-        <div className="ml-1 text-xs font-medium text-slate-400">{hint}</div>
+        <div className="ml-1 text-[11px] font-medium text-neutral-500">{hint}</div>
       ) : null}
     </label>
   );
