@@ -1,13 +1,19 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
+import { Select } from "../components/ui/Select";
 import { useAuth } from "../contexts/AuthContext";
+import { useToast } from "../contexts/ToastContext";
+import { STATES } from "../utils/constants";
 
 export function RegisterPage() {
-  const { register } = useAuth();
+  const { register, sendOtp } = useAuth();
+  const { showToast } = useToast();
   const nav = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
@@ -16,26 +22,55 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [voterId, setVoterId] = useState("");
   const [state, setState] = useState("");
-  const [idProof, setIdProof] = useState<File | null>(null);
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [timer, setTimer] = useState(0);
 
   const pwdMismatch = useMemo(() => Boolean(password && confirmPassword && password !== confirmPassword), [password, confirmPassword]);
+
+  useEffect(() => {
+    let interval: any;
+    if (timer > 0) {
+      interval = setInterval(() => setTimer((t) => t - 1), 1000);
+    }
+    return () => clearInterval(interval);
+  }, [timer]);
+
+  async function handleSendOtp() {
+    if (!email) return setError("Email is required to send OTP");
+    setOtpLoading(true);
+    setError(null);
+    try {
+      await sendOtp(email);
+      setOtpSent(true);
+      setTimer(60);
+      showToast({ tone: "success", title: "OTP Sent", description: "Please check your email for the 6-digit code." });
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Failed to send OTP");
+    } finally {
+      setOtpLoading(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (pwdMismatch) return setError("Passwords do not match");
+    if (!otp) return setError("Please enter the OTP sent to your email");
+    
     setLoading(true);
     try {
-      const fd = new FormData();
-      fd.set("fullName", fullName);
-      fd.set("email", email);
-      fd.set("password", password);
-      fd.set("confirmPassword", confirmPassword);
-      fd.set("voterId", voterId);
-      fd.set("state", state);
-      if (idProof) fd.set("idProof", idProof);
-      await register(fd);
-      nav("/app/ballot");
+      await register({
+        fullName,
+        email,
+        password,
+        confirmPassword,
+        voterId,
+        state,
+        otp
+      });
+      showToast({ tone: "success", title: "Registration Successful", description: "You can now log in to the portal." });
+      nav("/login");
     } catch (err: any) {
       setError(err?.response?.data?.message || "Registration failed");
     } finally {
@@ -44,66 +79,127 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
-      <div className="text-3xl font-extrabold tracking-tight text-slate-900">Voter Registration</div>
-      <div className="mt-2 text-slate-500 font-medium">Create your secure digital identity to participate in the upcoming elections.</div>
+    <div className="w-full">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <Badge tone="brand" className="!rounded-md !px-2 font-bold">Registration</Badge>
+        <Badge tone="neutral" className="!rounded-md !px-2 !bg-neutral-100 !text-neutral-500 !border-neutral-200">Email Verified</Badge>
+      </div>
+      <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900">Create Account</h1>
+      <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-500">
+        Register to participate in the upcoming elections.
+      </p>
 
-      <form onSubmit={onSubmit} className="mt-10 grid gap-6">
-        <div className="grid gap-6 md:grid-cols-2">
-          <Input label="Full Legal Name" placeholder="As per official ID" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          <Input label="Email Address" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <form onSubmit={onSubmit} className="mt-8 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Full Name"
+            placeholder="Enter your full name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            autoComplete="name"
+            className="!rounded-xl h-10"
+            required
+          />
+          <Input
+            label="Email Address"
+            placeholder="name@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            className="!rounded-xl h-10"
+            required
+          />
+          <Input
+            label="Voter ID"
+            placeholder="VT-XXXX-XXXX"
+            value={voterId}
+            onChange={(e) => setVoterId(e.target.value)}
+            className="!rounded-xl h-10"
+            required
+          />
+          <div className="space-y-2">
+            <label className="text-[11px] font-bold uppercase tracking-widest text-neutral-400 ml-1">Jurisdiction / State</label>
+            <Select
+              value={state}
+              onChange={(e) => setState(e.target.value)}
+              className="!rounded-xl h-10"
+              required
+            >
+              <option value="" disabled>Select your state</option>
+              {STATES.map(s => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </Select>
+          </div>
+          <Input
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            hint="Min. 8 chars"
+            autoComplete="new-password"
+            className="!rounded-xl h-10"
+            required
+          />
+          <Input
+            label="Confirm Password"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            error={pwdMismatch ? "Mismatch" : undefined}
+            autoComplete="new-password"
+            className="!rounded-xl h-10"
+            required
+          />
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} hint="Minimum 8 characters" />
-          <Input label="Confirm Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} error={pwdMismatch ? "Passwords do not match" : undefined} />
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          <Input label="Voter ID Number" placeholder="EX: VT-998877" value={voterId} onChange={(e) => setVoterId(e.target.value)} />
-          <Input label="State / Region" placeholder="Select your region" value={state} onChange={(e) => setState(e.target.value)} />
-        </div>
-
-        <div className="space-y-2">
-          <div className="text-sm font-bold text-slate-700 ml-1">ID Proof (Optional)</div>
-          <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-6 transition hover:bg-slate-50 hover:border-brand-300 cursor-pointer group">
-            <div className="text-center">
-              {idProof ? (
-                <div className="space-y-1">
-                  <div className="font-bold text-brand-600">{idProof.name}</div>
-                  <div className="text-xs font-bold text-slate-400 uppercase tracking-widest">{Math.round(idProof.size / 1024)} KB</div>
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  <div className="font-bold text-slate-600 group-hover:text-brand-600 transition-colors">Click to upload or drag & drop</div>
-                  <div className="text-xs font-medium text-slate-400">PNG, JPG, WEBP, or PDF up to 10MB</div>
-                </div>
-              )}
+        <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 p-4 space-y-4">
+          <div className="flex items-end gap-3">
+            <div className="flex-1">
+              <Input
+                label="OTP Verification"
+                placeholder="6-digit code"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                maxLength={6}
+                className="!rounded-xl h-10"
+              />
             </div>
-            <input type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => setIdProof(e.target.files?.[0] || null)} />
-          </label>
+            <Button 
+              type="button" 
+              variant="secondary" 
+              size="sm" 
+              className="h-10 px-4 !rounded-xl font-bold" 
+              onClick={handleSendOtp}
+              disabled={otpLoading || timer > 0}
+            >
+              {timer > 0 ? `Resend in ${timer}s` : otpSent ? "Resend OTP" : "Send OTP"}
+            </Button>
+          </div>
+          {!otpSent && <p className="text-[10px] text-neutral-500 font-medium ml-1">An OTP will be sent to your email for verification.</p>}
         </div>
 
         {error ? (
-          <div className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 font-medium ring-1 ring-rose-200/50">
+          <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-[11px] font-bold text-danger-800 uppercase tracking-wide" role="alert">
             {error}
           </div>
         ) : null}
 
-        <div className="pt-4">
-          <Button type="submit" disabled={loading} className="w-full shadow-lg shadow-brand-500/20 py-6">
-            {loading ? "Creating account…" : "Complete Registration"}
+        <div className="pt-2">
+          <Button type="submit" loading={loading} fullWidth size="lg" className="h-12 !rounded-xl font-bold shadow-lg shadow-brand-950/20 bg-brand-950 hover:bg-neutral-900 transition-all">
+            Register Now
           </Button>
         </div>
 
-        <div className="text-center text-sm font-bold text-slate-500">
-          Already registered?{" "}
-          <Link to="/login" className="text-brand-600 hover:text-brand-700 ml-1 transition-colors">
-            Sign in to your account
-          </Link>
+        <div className="text-center pt-2">
+          <p className="text-xs font-bold text-neutral-400">
+            Already have an account?{" "}
+            <Link to="/login" className="ml-1 text-brand-900 decoration-brand-200 underline underline-offset-4">
+              Login here
+            </Link>
+          </p>
         </div>
       </form>
     </div>
   );
 }
-

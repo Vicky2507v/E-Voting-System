@@ -21,7 +21,10 @@ type AuthState = {
 
 type AuthContextValue = AuthState & {
   login: (identifier: string, password: string) => Promise<void>;
-  register: (form: FormData) => Promise<void>;
+  register: (data: any) => Promise<void>;
+  sendOtp: (email: string, type?: string) => Promise<void>;
+  forgotPassword: (email: string) => Promise<void>;
+  resetPassword: (email: string, otp: string, newPass: string) => Promise<void>;
   logout: () => void;
   refreshMe: () => Promise<void>;
 };
@@ -66,13 +69,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState({ token, user: res.data.user, loading: false });
   }, []);
 
-  const register = useCallback(async (form: FormData) => {
-    const res = await api.post("/api/auth/register", form, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    const token = res.data.token as string;
-    localStorage.setItem(LS_TOKEN, token);
-    setState({ token, user: res.data.user, loading: false });
+  const register = useCallback(async (data: any) => {
+    await api.post("/api/auth/register", data);
+    // No auto-login
+  }, []);
+
+  const sendOtp = useCallback(async (email: string, type: string = "REGISTER") => {
+    await api.post("/api/auth/send-otp", { email, type });
+  }, []);
+
+  const forgotPassword = useCallback(async (email: string) => {
+    await api.post("/api/auth/forgot-password", { email });
+  }, []);
+
+  const resetPassword = useCallback(async (email: string, otp: string, newPassword: string) => {
+    await api.post("/api/auth/reset-password", { email, otp, newPassword });
   }, []);
 
   const logout = useCallback(() => {
@@ -81,8 +92,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout, refreshMe }),
-    [state, login, register, logout, refreshMe]
+    () => ({ ...state, login, register, logout, refreshMe, sendOtp, forgotPassword, resetPassword }),
+    [state, login, register, logout, refreshMe, sendOtp, forgotPassword, resetPassword]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

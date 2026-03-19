@@ -42,7 +42,7 @@ async function main() {
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
       allowedHeaders: ["Content-Type", "Authorization"],
-    })
+    }),
   );
   app.use(compression());
   app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
@@ -69,7 +69,7 @@ async function main() {
   registerSocketHandlers(io);
 
   server.listen(env.PORT, () => {
-    console.log(`API listening on http://localhost:${env.PORT}`);
+    console.log(`API listening hi on http://localhost:${env.PORT}`);
   });
 }
 
@@ -77,4 +77,3 @@ main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
-
