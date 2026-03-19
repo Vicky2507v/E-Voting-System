@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -30,42 +30,44 @@ export function LoginPage() {
 
   return (
     <div className="w-full">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone="brand" className="!rounded-md !px-2 font-bold">Node Access Restricted</Badge>
-        <Badge tone="secondary" className="!rounded-md !px-2 !bg-neutral-100 !text-neutral-500 !border-neutral-200">TLS Protected</Badge>
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <Badge tone="brand" className="!rounded-md !px-2 font-bold uppercase tracking-wider">Secure Access</Badge>
+        <Badge tone="neutral" className="!rounded-md !px-2 !bg-neutral-100 !text-neutral-500 !border-neutral-200">Production v1.0</Badge>
       </div>
-      <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-neutral-900">Secure Portal Login</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900">Sign In</h1>
       <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-500">
-        Enter authorized credentials to access the electronic voting system.
+        Access the Online Voting System portal.
       </p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-6">
         <div className="space-y-4">
           <Input
-            label="Authorized Identifier"
-            placeholder="Email or Voter ID"
+            label="Email or Voter ID"
+            placeholder="Enter your identifier"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             autoComplete="username"
             className="!rounded-xl h-11"
+            required
           />
           <Input
-            label="Security Password"
+            label="Password"
             type="password"
-            placeholder="Enter your secret key"
+            placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
             className="!rounded-xl h-11"
+            required
           />
         </div>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between px-1">
-          <button type="button" className="text-xs font-bold text-brand-900 transition-colors hover:text-brand-700">
-            Forgot access?
-          </button>
+          <Link to="/forgot-password" title="Forgot Password" className="text-xs font-bold text-brand-900 transition-colors hover:text-brand-700">
+            Forgot password?
+          </Link>
           <Link to="/register" className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-400 transition-colors hover:text-neutral-900">
-            Account registration
+            Create an account
             <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
@@ -77,21 +79,12 @@ export function LoginPage() {
         ) : null}
 
         <Button type="submit" loading={loading} fullWidth size="lg" className="h-12 !rounded-xl font-bold shadow-lg shadow-brand-950/20 bg-brand-950 hover:bg-neutral-900 transition-all">
-          Authorize Session
+          Login
         </Button>
-
-        <div className="pt-4 border-t border-neutral-100">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-3">INTERNAL NODES (DEBUG ONLY)</div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-neutral-50 border border-neutral-100 p-2.5 text-[10px] hover:bg-white transition-colors cursor-pointer" onClick={() => { setIdentifier("admin@gmail.com"); setPassword("admin123"); }}>
-                <div className="font-bold text-brand-900 uppercase">Admin</div>
-                <div className="mt-0.5 text-neutral-400 truncate">admin@gmail.com</div>
-            </div>
-            <div className="rounded-xl bg-neutral-50 border border-neutral-100 p-2.5 text-[10px] hover:bg-white transition-colors cursor-pointer" onClick={() => { setIdentifier("superadmin@gmail.com"); setPassword("sadmin123"); }}>
-                <div className="font-bold text-neutral-900 uppercase">Super</div>
-                <div className="mt-0.5 text-neutral-400 truncate">superadmin@gmail.com</div>
-            </div>
-          </div>
+        
+        <div className="pt-6 border-t border-neutral-100 flex items-center justify-center gap-2 text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
+           <Lock size={12} />
+           <span>End-to-End Encrypted Session</span>
         </div>
       </form>
     </div>

@@ -16,15 +16,23 @@ async function createCandidate(req, res) {
   if (!election) return res.status(404).json({ message: "Election not found" });
   if (election.locked) return res.status(409).json({ message: "Election is closed and locked" });
 
-  const count = await Candidate.countDocuments({ electionId });
-  if (count >= 5) return res.status(409).json({ message: "Candidate limit reached (5)" });
+  const candidateImageFile = req.files?.candidateImage?.[0];
+  const partyLogoFile = req.files?.partyLogo?.[0];
+  
+  const toDataUrl = (file) => {
+    if (!file) return undefined;
+    const base64 = file.buffer.toString("base64");
+    return `data:${file.mimetype};base64,${base64}`;
+  };
 
-  const candidateImage = req.files?.candidateImage?.[0]?.path
-    ? path.posix.join("/uploads", "candidates", path.basename(req.files.candidateImage[0].path).replace(/\\/g, "/"))
-    : undefined;
-  const partyLogo = req.files?.partyLogo?.[0]?.path
-    ? path.posix.join("/uploads", "party", path.basename(req.files.partyLogo[0].path).replace(/\\/g, "/"))
-    : undefined;
+  const candidateImage = toDataUrl(candidateImageFile);
+  const partyLogo = toDataUrl(partyLogoFile);
+
+  console.log("------------------------------------------");
+  console.log("Storing candidate assets in MongoDB (Base64):");
+  console.log(`Image size: ${candidateImageFile?.size || 0} bytes`);
+  console.log(`Logo size: ${partyLogoFile?.size || 0} bytes`);
+  console.log("------------------------------------------");
 
   const candidate = await Candidate.create({
     candidateName,
@@ -53,11 +61,17 @@ async function updateCandidate(req, res) {
   if (candidateName) candidate.candidateName = candidateName;
   if (partyName) candidate.partyName = partyName;
 
-  if (req.files?.candidateImage?.[0]?.path) {
-    candidate.candidateImagePath = path.posix.join("/uploads", "candidates", path.basename(req.files.candidateImage[0].path).replace(/\\/g, "/"));
+  const toDataUrl = (file) => {
+    if (!file) return undefined;
+    const base64 = file.buffer.toString("base64");
+    return `data:${file.mimetype};base64,${base64}`;
+  };
+
+  if (req.files?.candidateImage?.[0]) {
+    candidate.candidateImagePath = toDataUrl(req.files.candidateImage[0]);
   }
-  if (req.files?.partyLogo?.[0]?.path) {
-    candidate.partyLogoPath = path.posix.join("/uploads", "party", path.basename(req.files.partyLogo[0].path).replace(/\\/g, "/"));
+  if (req.files?.partyLogo?.[0]) {
+    candidate.partyLogoPath = toDataUrl(req.files.partyLogo[0]);
   }
 
   await candidate.save();

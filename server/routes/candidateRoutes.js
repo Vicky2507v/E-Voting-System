@@ -4,7 +4,7 @@ const { z } = require("zod");
 const { authRequired } = require("../middleware/auth");
 const { roleRequired } = require("../middleware/roles");
 const { validate } = require("../middleware/validate");
-const { makeMappedUploader } = require("../middleware/upload");
+const { makeMemoryUploader } = require("../middleware/upload");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { listCandidates, createCandidate, updateCandidate, deleteCandidate } = require("../controllers/candidateController");
 
@@ -23,9 +23,7 @@ router.get(
   asyncHandler(listCandidates)
 );
 
-const upload = makeMappedUploader({
-  fieldToSubdir: { candidateImage: "candidates", partyLogo: "party" },
-});
+const upload = makeMemoryUploader();
 const multiUpload = upload.fields([
   { name: "candidateImage", maxCount: 1 },
   { name: "partyLogo", maxCount: 1 },

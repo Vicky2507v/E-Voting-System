@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Activity, ArrowRight, BarChart3, ShieldCheck, Users, Vote } from "lucide-react";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { Skeleton } from "../../components/ui/Skeleton";
 import { StatCard } from "../../components/ui/StatCard";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAdminSocket } from "../../hooks/useAdminSocket";
@@ -60,13 +59,13 @@ export function AdminDashboardPage() {
     return (
       <div className="grid gap-6">
         <PageHeader
-          eyebrow="Voter Portal"
-          title="Citizen Dashboard"
-          description="Access the secure ballot terminal and track your participation status for the current election cycle."
+          eyebrow="Portal"
+          title="Voter Dashboard"
+          description="Track your voting participation and access election results."
           actions={
             <Link to="/app/ballot">
-              <Button className="!rounded-lg shadow-lg shadow-brand-900/10 font-bold">
-                <span>Access Ballot Terminal</span>
+              <Button className="!rounded-lg shadow-lg shadow-brand-950/20 font-bold bg-brand-950">
+                <span>Go to Ballot</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
@@ -74,23 +73,23 @@ export function AdminDashboardPage() {
         />
 
         <div className="grid gap-6 xl:grid-cols-2">
-          <Card className="p-8 border-neutral-200/60 shadow-shadow-soft">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-900 shadow-sm">
+          <Card className="p-8 border-neutral-100 shadow-sm hover:shadow-md transition-all">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-950 shadow-sm border border-brand-100">
               <Vote className="h-6 w-6" />
             </div>
-            <h3 className="mt-6 text-xl font-bold text-neutral-900">Deliberate Democracy</h3>
+            <h3 className="mt-6 text-xl font-bold text-neutral-900">Secure Voting</h3>
             <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-500">
-              Our system ensures every voter has a clear view of certified candidates. Multi-step confirmation prevents accidental submissions.
+              Participate in secure online elections. Your voice matters, and our platform ensures every vote is counted accurately.
             </p>
           </Card>
 
-          <Card className="p-8 border-neutral-200/60 shadow-shadow-soft">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-success-50 text-success-700 shadow-sm">
+          <Card className="p-8 border-neutral-100 shadow-sm hover:shadow-md transition-all">
+            <div className="grid h-12 w-12 place-items-center rounded-xl bg-success-50 text-success-700 shadow-sm border border-success-100">
               <ShieldCheck className="h-6 w-6" />
             </div>
-            <h3 className="mt-6 text-xl font-bold text-neutral-900">Cryptographic Integrity</h3>
+            <h3 className="mt-6 text-xl font-bold text-neutral-900">Verified Results</h3>
             <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-500">
-              Every vote is cryptographically signed and stored on a secure ledger. Your digital receipt serves as your official proof of participation.
+              All votes are cryptographically secured. You'll receive a digital receipt after voting for personal verification.
             </p>
           </Card>
         </div>
@@ -100,24 +99,24 @@ export function AdminDashboardPage() {
 
   const chartData = metrics
     ? [
-        { name: "Turnout", value: metrics.totalVotes },
-        { name: "Registry", value: metrics.totalCandidates },
-        { name: "Active", value: metrics.activeElections },
-        { name: "Total", value: metrics.totalElections },
+        { name: "Total Votes", value: metrics.totalVotes, fill: "#0f172a" },
+        { name: "Candidates", value: metrics.totalCandidates, fill: "#2563eb" },
+        { name: "Active Elections", value: metrics.activeElections, fill: "#10b981" },
+        { name: "Total Elections", value: metrics.totalElections, fill: "#64748b" },
       ]
     : [];
 
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow="Operations Management"
-        title="Admin Command Center"
-        description="Global monitoring of turnout metrics, election availability, and candidate coverage across all jurisdictions."
+        eyebrow="Dashboard"
+        title="Platform Overview"
+        description="Monitor current election activity and system statistics."
       />
 
       {error ? (
-        <div className="rounded-xl border border-danger-200 bg-danger-50/50 px-5 py-4 text-sm font-bold text-danger-800">
-          SYSTEM ERROR: {error}
+        <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-xs font-bold text-danger-800 uppercase">
+          {error}
         </div>
       ) : null}
 
@@ -125,102 +124,106 @@ export function AdminDashboardPage() {
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => (
-              <Card key={index} className="p-6 border-neutral-100 shadow-sm">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="mt-5 h-10 w-24" />
-                <Skeleton className="mt-4 h-12 w-12 !rounded-lg" />
+              <Card key={index} className="p-6 border-neutral-100 shadow-sm animate-pulse">
+                <div className="h-4 w-28 bg-neutral-100 rounded" />
+                <div className="mt-5 h-10 w-24 bg-neutral-100 rounded" />
+                <div className="mt-4 h-12 w-12 bg-neutral-50 rounded-lg" />
               </Card>
             ))}
           </div>
-          <Card className="p-6 border-neutral-100 shadow-sm">
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="mt-3 h-4 w-72" />
-            <Skeleton className="mt-8 h-80 w-full !rounded-lg" />
+          <Card className="p-8 border-neutral-100 shadow-sm animate-pulse">
+             <div className="h-6 w-48 bg-neutral-100 rounded" />
+             <div className="mt-3 h-4 w-72 bg-neutral-100 rounded" />
+             <div className="mt-8 h-80 w-full bg-neutral-50 rounded-lg" />
           </Card>
         </>
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label="Turnout Metrics"
+              label="Total Votes"
               value={metrics?.totalVotes ?? 0}
-              detail="Verified ballots recorded."
+              detail="Ballots cast"
               icon={Vote}
               accent="brand"
             />
             <StatCard
-              label="Active Cycles"
+              label="Active Elections"
               value={metrics?.activeElections ?? 0}
-              detail="Elections currently live."
+              detail="Live elections"
               icon={Activity}
               accent="success"
             />
             <StatCard
-              label="Fleet Integrity"
+              label="Total Elections"
               value={metrics?.totalElections ?? 0}
-              detail="Total configured cycles."
+              detail="Total cycles"
               icon={ShieldCheck}
               accent="secondary"
             />
             <StatCard
-              label="Certified Roster"
+              label="Total Candidates"
               value={metrics?.totalCandidates ?? 0}
-              detail="Total vetted candidates."
+              detail="Certified candidates"
               icon={Users}
               accent="warning"
             />
           </div>
 
-          <Card className="border-neutral-200/60 shadow-shadow-soft overflow-hidden">
+          <Card className="border-neutral-100 shadow-sm overflow-hidden">
             <div className="bg-white p-6 sm:p-8">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-neutral-100 pb-6 mb-8">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-neutral-50 pb-6 mb-8">
                 <div>
-                  <h3 className="text-xl font-bold text-neutral-900">Election Node Analytics</h3>
+                  <h3 className="text-xl font-bold text-neutral-900">Platform Statistics</h3>
                   <p className="mt-1 text-sm font-medium text-neutral-500">
-                    Live telemetry stream synchronized via encrypted WebSockets.
+                    Live performance indicators across the system.
                   </p>
                 </div>
-                <Badge tone="brand" className="h-7 !px-4 !rounded-lg">Real-time Stream</Badge>
+                <Badge tone="brand" className="h-7 !px-4 !rounded-lg font-bold">Live</Badge>
               </div>
 
               <div className="h-80 w-full">
                 {chartData.length === 0 ? (
                   <EmptyState
                     icon={BarChart3}
-                    title="Awaiting System Activity"
-                    description="Turnout telemetry and registry metrics will populate as elections commence."
+                    title="No activity yet"
+                    description="Statistics will appear once elections are created and voting begins."
                   />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 20 }}>
                       <XAxis 
                         dataKey="name" 
                         tickLine={false} 
                         axisLine={false} 
-                        tick={{ fill: '#94a3b8', fontSize: 12, fontWeight: 600 }}
+                        tick={{ fill: '#64748b', fontSize: 10, fontWeight: 700 }}
                         dy={10}
                       />
                       <YAxis 
                         tickLine={false} 
                         axisLine={false} 
-                        tick={{ fill: '#94a3b8', fontSize: 12, fontWeight: 600 }}
+                        tick={{ fill: '#64748b', fontSize: 10, fontWeight: 700 }}
                       />
                       <Tooltip 
                         contentStyle={{ 
                           borderRadius: '12px', 
-                          border: '1px solid #e2e8f0',
-                          boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-                          fontSize: '12px',
-                          fontWeight: 'bold'
+                          border: 'none',
+                          boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+                          fontSize: '11px',
+                          fontWeight: 'bold',
+                          padding: '12px'
                         }}
                         cursor={{ fill: '#f8fafc' }}
                       />
                       <Bar 
                         dataKey="value" 
-                        fill="#0f172a" 
-                        radius={[6, 6, 0, 0]} 
+                        radius={[6, 6, 6, 6]} 
                         barSize={60}
-                      />
+                      >
+                         {chartData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.fill} />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 )}

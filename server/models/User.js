@@ -13,6 +13,8 @@ const userSchema = new mongoose.Schema(
     state: { type: String, trim: true, index: true },
     idProofPath: { type: String },
     isActive: { type: Boolean, default: true },
+    forgotPasswordToken: { type: String },
+    forgotPasswordExpires: { type: Date },
   },
   { timestamps: true }
 );

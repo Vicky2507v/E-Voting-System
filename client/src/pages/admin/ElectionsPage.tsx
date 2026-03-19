@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MapPin, Pause, Play, RefreshCw, ShieldCheck, SquareSlash } from "lucide-react";
+import { MapPin, Pause, Play, Plus, RefreshCw, ShieldCheck, SquareSlash } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Input } from "../../components/ui/Input";
+import { Select } from "../../components/ui/Select";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { useAdminSocket } from "../../hooks/useAdminSocket";
 import { api } from "../../services/api";
-import { formatDateTime, formatStatusLabel } from "../../utils/format";
+import { formatDateTime } from "../../utils/format";
+import { STATES } from "../../utils/constants";
 
 type Election = {
   _id: string;
@@ -44,13 +46,20 @@ export function ElectionsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [selectedFilterState, setSelectedFilterState] = useState("");
 
   const [title, setTitle] = useState("");
   const [stateName, setStateName] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const canManage = useMemo(() => user?.role === "ADMIN" || user?.role === "SUPER_ADMIN", [user]);
+
+  const filteredItems = useMemo(() => {
+    if (!selectedFilterState) return items;
+    return items.filter(i => i.state === selectedFilterState);
+  }, [items, selectedFilterState]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -85,11 +94,12 @@ export function ElectionsPage() {
       setStateName("");
       setStartDate("");
       setEndDate("");
-      showToast({ tone: "success", title: "Election created", description: "The new election is now available in the lifecycle list." });
+      setShowAddForm(false);
+      showToast({ tone: "success", title: "Election created", description: "The new election is now active." });
     } catch (err: any) {
       const message = err?.response?.data?.message || "Failed to create election";
       setError(message);
-      showToast({ tone: "error", title: "Unable to create election", description: message });
+      showToast({ tone: "error", title: "Registration failed", description: message });
     } finally {
       setSaving(false);
     }
@@ -101,11 +111,11 @@ export function ElectionsPage() {
     try {
       await api.post(`/api/elections/${id}/${act}`);
       await load();
-      showToast({ tone: "success", title: "Election updated", description: `Election action "${act}" completed successfully.` });
+      showToast({ tone: "success", title: "Election updated", description: `Cycle successfully ${act === 'end-early' ? 'terminated' : act + 'd'}.` });
     } catch (err: any) {
       const message = err?.response?.data?.message || "Action failed";
       setError(message);
-      showToast({ tone: "error", title: "Unable to update election", description: message });
+      showToast({ tone: "error", title: "Update failed", description: message });
     } finally {
       setActionId(null);
     }
@@ -114,120 +124,132 @@ export function ElectionsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow="Lifecycle Operations"
-        title="Election Registry & Schedule"
-        description="Configure new election cycles, monitor active polls, and manage the system lifecycle across all valid jurisdictions."
+        eyebrow="Registry"
+        title="Manage Elections"
+        description="Configure election cycles and track polling Windows."
         actions={
-          <Button variant="secondary" onClick={load} loading={loading} className="!rounded-lg h-10 shadow-sm">
-            <RefreshCw className="h-4 w-4" />
-            <span>Sync Registry</span>
-          </Button>
+          <div className="flex items-center gap-3">
+             <Button variant="secondary" onClick={load} loading={loading} className="!rounded-lg h-10 border-neutral-200">
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+            {canManage && (
+              <Button onClick={() => setShowAddForm(!showAddForm)} className="!rounded-lg h-10 font-bold bg-brand-950">
+                <Plus className="h-4 w-4" />
+                <span>{showAddForm ? "Cancel" : "Add Election"}</span>
+              </Button>
+            )}
+          </div>
         }
       />
 
-      {canManage ? (
-        <Card className="border-neutral-200/60 shadow-shadow-soft overflow-hidden">
-          <div className="bg-neutral-50/50 p-6 sm:p-8 border-b border-neutral-100">
-            <div className="flex items-center gap-4">
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-950 text-white shadow-lg shadow-brand-950/20">
-                <ShieldCheck className="h-6 w-6" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-neutral-900">Provision New Election</h2>
-                <p className="mt-1 text-sm font-medium text-neutral-500">Authorized personnel can initialize cryptographic election cycles.</p>
-              </div>
-            </div>
-
-            <div className="mt-8 grid gap-6 lg:grid-cols-2 xl:grid-cols-4">
-              <Input label="Registry Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. 2026 Federal Primary" className="!rounded-lg" />
-              <Input label="Target Jurisdiction" value={stateName} onChange={(e) => setStateName(e.target.value)} placeholder="e.g. California" className="!rounded-lg" />
-              <Input label="Poll Opening" type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="!rounded-lg" />
-              <Input label="Poll Closure" type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="!rounded-lg" />
+      {showAddForm && canManage && (
+        <Card className="border-neutral-100 shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-4">
+          <div className="bg-white p-6 sm:p-8">
+            <h2 className="text-xl font-bold text-neutral-900 mb-6">Create New Election</h2>
+            <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-4">
+              <Input label="Election Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. 2026 Lok Sabha" className="!rounded-lg" />
+              <Select label="Target State" value={stateName} onChange={(e) => setStateName(e.target.value)}>
+                <option value="">Select State</option>
+                {STATES.map(s => <option key={s} value={s}>{s}</option>)}
+              </Select>
+              <Input label="Start Date" type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="!rounded-lg" />
+              <Input label="End Date" type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="!rounded-lg" />
             </div>
 
             <div className="mt-8 flex justify-end">
-              <Button onClick={create} loading={saving} disabled={!title || !stateName || !startDate || !endDate} className="min-w-[180px] !rounded-lg font-bold shadow-lg shadow-brand-900/10">
-                Register Election
+              <Button onClick={create} loading={saving} disabled={!title || !stateName || !startDate || !endDate} className="min-w-[150px] !rounded-lg font-bold bg-brand-950">
+                Register Cycle
               </Button>
             </div>
           </div>
         </Card>
-      ) : null}
+      )}
 
       {error ? (
-        <div className="rounded-xl border border-danger-200 bg-danger-50/50 px-5 py-4 text-sm font-bold text-danger-800">
-          OPERATIONAL ERROR: {error}
+        <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-xs font-bold text-danger-800 uppercase">
+          {error}
         </div>
       ) : null}
 
-      <Card className="border-neutral-200/60 shadow-shadow-soft overflow-hidden">
+      <Card className="border-neutral-100 shadow-sm overflow-hidden">
         <div className="p-6 sm:p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
             <div>
-              <h3 className="text-xl font-bold text-neutral-900">Active Registry</h3>
-              <p className="mt-1 text-sm font-medium text-neutral-500">Official list of all recognized election cycles and their statuses.</p>
+              <h3 className="text-xl font-bold text-neutral-900">Election Registry</h3>
+              <p className="mt-1 text-sm font-medium text-neutral-500">Official list of all recognized election cycles.</p>
             </div>
-            <Badge tone="brand" className="h-7 !px-4 !rounded-lg">{items.length} Registered Cycles</Badge>
+            <div className="flex items-center gap-3">
+               <Select 
+                value={selectedFilterState} 
+                onChange={(e) => setSelectedFilterState(e.target.value)}
+                className="w-48 !h-9 !text-[12px]"
+              >
+                <option value="">All States</option>
+                {STATES.map(s => <option key={s} value={s}>{s}</option>)}
+              </Select>
+              <Badge tone="brand" className="h-7 !px-4 !rounded-lg font-bold">{filteredItems.length} Cycles</Badge>
+            </div>
           </div>
 
           {loading ? (
-            <div className="grid gap-4">
+             <div className="grid gap-4">
               {Array.from({ length: 4 }).map((_, index) => (
-                <Card key={index} className="p-6 border-neutral-100 shadow-sm">
-                  <Skeleton className="h-5 w-48" />
-                  <Skeleton className="mt-3 h-4 w-32" />
-                  <Skeleton className="mt-6 h-12 w-full !rounded-lg" />
-                </Card>
+                <div key={index} className="flex h-20 items-center justify-between border-b border-neutral-50 pr-4">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-3 w-32" />
+                  </div>
+                  <Skeleton className="h-8 w-24" />
+                </div>
               ))}
             </div>
-          ) : items.length === 0 ? (
+          ) : filteredItems.length === 0 ? (
             <div className="py-12">
               <EmptyState
                 icon={ShieldCheck}
-                title="Registry Empty"
-                description="No election cycles found in the system. Use the provisioner above to start a new cycle."
+                title="No elections found"
+                description={selectedFilterState ? `No elections registered for ${selectedFilterState}.` : "Start by adding your first election cycle."}
               />
             </div>
           ) : (
-            <div className="overflow-x-auto -mx-6 sm:-mx-8">
-              <div className="inline-block min-w-full align-middle px-6 sm:px-8">
+            <div className="overflow-x-auto">
                 <table className="min-w-full">
                   <thead>
                     <tr className="border-b border-neutral-100">
                       <th className="py-4 pr-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-left">Election Details</th>
-                      <th className="py-4 pr-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-left">Jurisdiction</th>
-                      <th className="py-4 pr-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-left">Integrity Status</th>
-                      <th className="py-4 pr-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-left">Time Window</th>
-                      <th className="py-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-right">Procedures</th>
+                      <th className="py-4 pr-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-left">State</th>
+                      <th className="py-4 pr-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-left">Status</th>
+                      <th className="py-4 pr-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-left">Schedule</th>
+                      <th className="py-4 text-[10px] font-bold uppercase tracking-widest text-neutral-400 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-50">
-                    {items.map((e) => (
+                    {filteredItems.map((e) => (
                       <tr key={e._id} className="group hover:bg-neutral-50/50 transition-colors">
                         <td className="py-5 pr-4">
                           <div className="text-sm font-bold text-neutral-900">{e.title}</div>
-                          <div className="mt-1 text-[10px] font-bold text-neutral-400 uppercase tracking-tight">ID: {e._id.slice(-8).toUpperCase()}</div>
+                          <div className="mt-1 text-[10px] font-bold text-neutral-400 uppercase tracking-tight">#{e._id.slice(-8).toUpperCase()}</div>
                         </td>
                         <td className="py-5 pr-4">
-                          <div className="flex items-center gap-2 text-sm font-semibold text-neutral-600">
+                          <div className="flex items-center gap-2 text-sm font-bold text-neutral-600">
                             <MapPin className="h-3.5 w-3.5" />
                             {e.state}
                           </div>
                         </td>
                         <td className="py-5 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge tone={getStatusTone(e.status)} className="!rounded-md">{formatStatusLabel(e.status)}</Badge>
+                            <Badge tone={getStatusTone(e.status)} className="!rounded-md font-bold uppercase text-[9px] tracking-wider">{e.status}</Badge>
                             {e.locked ? <Badge tone="danger" className="!rounded-md">Locked</Badge> : null}
                           </div>
                         </td>
                         <td className="py-5 pr-4">
-                          <div className="text-[11px] font-semibold text-neutral-500 space-y-1">
+                          <div className="text-[11px] font-bold text-neutral-500 space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="w-8 uppercase text-[9px] font-bold text-neutral-400">From</span>
+                              <span className="w-5 uppercase text-[9px] font-bold text-neutral-400">Start</span>
                               {formatDateTime(e.startDate)}
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="w-8 uppercase text-[9px] font-bold text-neutral-400">To</span>
+                              <span className="w-5 uppercase text-[9px] font-bold text-neutral-400">End</span>
                               {formatDateTime(e.endDate)}
                             </div>
                           </div>
@@ -274,7 +296,6 @@ export function ElectionsPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
           )}
         </div>
       </Card>

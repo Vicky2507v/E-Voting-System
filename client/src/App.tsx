@@ -4,6 +4,7 @@ import { DashboardLayout } from "./layouts/DashboardLayout";
 import { AuthLayout } from "./layouts/AuthLayout";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { ElectionsPage } from "./pages/admin/ElectionsPage";
 import { CandidatesPage } from "./pages/admin/CandidatesPage";
@@ -29,6 +30,14 @@ export function App() {
         element={
           <AuthLayout>
             <RegisterPage />
+          </AuthLayout>
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          <AuthLayout>
+            <ForgotPasswordPage />
           </AuthLayout>
         }
       />
