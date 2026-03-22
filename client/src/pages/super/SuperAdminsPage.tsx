@@ -73,9 +73,8 @@ export function SuperAdminsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow="System Security"
-        title="Administrative Access Control"
-        description="Provision platform administrators, manage security credentials, and maintain the hierarchy of authorized system operators."
+        title="Admins"
+        description="Create and remove state administrators."
         actions={
           <Button variant="secondary" onClick={load} loading={loading} className="!rounded-lg h-10 shadow-sm">
             <RefreshCw className="h-4 w-4" />
@@ -98,7 +97,15 @@ export function SuperAdminsPage() {
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             <Input label="Full Legal Name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Sarah Jenkins" className="!rounded-lg" />
             <Input label="Official Email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. s.jenkins@election.gov" className="!rounded-lg" />
-            <Input label="Security Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} hint="Encryption grade: 8+ chars" className="!rounded-lg" />
+            <Input
+              label="Password"
+              type="password"
+              passwordToggle
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              hint="Min. 8 characters"
+              className="rounded-lg"
+            />
           </div>
           {error ? (
             <div className="mt-6 rounded-xl border border-danger-200 bg-danger-50/50 px-5 py-4 text-sm font-bold text-danger-800">
@@ -118,7 +125,7 @@ export function SuperAdminsPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
             <div>
               <h3 className="text-xl font-bold text-neutral-900">Active Operator Directory</h3>
-              <p className="mt-1 text-sm font-medium text-neutral-500">Official list of all recognized system administrators across the platform.</p>
+              <p className="mt-1 text-sm font-medium text-neutral-500">Manage system administrators.</p>
             </div>
             <Badge tone="brand" className="h-7 !px-4 !rounded-lg">{admins.length} Total Operators</Badge>
           </div>

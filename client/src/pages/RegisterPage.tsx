@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { useAuth } from "../contexts/AuthContext";
 
 export function RegisterPage() {
-  const { register } = useAuth();
+  const { requestRegistrationOtp, completeRegistration } = useAuth();
   const nav = useNavigate();
+  const [step, setStep] = useState<"details" | "code">("details");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,26 +17,42 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [voterId, setVoterId] = useState("");
   const [state, setState] = useState("");
-  const [idProof, setIdProof] = useState<File | null>(null);
+  const [code, setCode] = useState("");
 
   const pwdMismatch = useMemo(() => Boolean(password && confirmPassword && password !== confirmPassword), [password, confirmPassword]);
 
-  async function onSubmit(e: React.FormEvent) {
+  async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (pwdMismatch) return setError("Passwords do not match");
     setLoading(true);
     try {
-      const fd = new FormData();
-      fd.set("fullName", fullName);
-      fd.set("email", email);
-      fd.set("password", password);
-      fd.set("confirmPassword", confirmPassword);
-      fd.set("voterId", voterId);
-      fd.set("state", state);
-      if (idProof) fd.set("idProof", idProof);
-      await register(fd);
-      nav("/app/ballot");
+      await requestRegistrationOtp(email);
+      setStep("code");
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Could not send verification code");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function finish(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (pwdMismatch) return setError("Passwords do not match");
+    if (!/^\d{6}$/.test(code.trim())) return setError("Enter the 6-digit code from your email");
+    setLoading(true);
+    try {
+      await completeRegistration({
+        fullName,
+        email,
+        password,
+        confirmPassword,
+        voterId,
+        state,
+        code: code.trim(),
+      });
+      nav("/login", { replace: true, state: { registered: true } });
     } catch (err: any) {
       setError(err?.response?.data?.message || "Registration failed");
     } finally {
@@ -45,111 +61,83 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="w-full">
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <Badge tone="brand" className="!rounded-md !px-2 font-bold">Node Enrollment</Badge>
-        <Badge tone="neutral" className="!rounded-md !px-2 !bg-neutral-100 !text-neutral-500 !border-neutral-200">Identity-Verified Registration</Badge>
-      </div>
-      <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900">Voter Onboarding</h1>
-      <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-500">
-        Initialize your cryptographically shielded voter node.
-      </p>
+    <div className="w-full max-w-xl">
+      <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Create voter account</h1>
+      <p className="mt-2 text-sm text-neutral-600">We will email a one-time code to verify your address.</p>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label="Full Legal Name"
-            placeholder="As per primary ID"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            autoComplete="name"
-            className="!rounded-xl h-10"
-          />
-          <Input
-            label="Email Node"
-            placeholder="operator@system.gov"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            className="!rounded-xl h-10"
-          />
-          <Input
-            label="National Voter ID"
-            placeholder="VT-XXXX-XXXX"
-            value={voterId}
-            onChange={(e) => setVoterId(e.target.value)}
-            className="!rounded-xl h-10"
-          />
-          <Input 
-              label="Jurisdiction" 
-              placeholder="State / Region" 
-              value={state} 
-              onChange={(e) => setState(e.target.value)} 
-              className="!rounded-xl h-10"
-          />
-          <Input
-            label="Access Secret"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            hint="Min. 8 chars"
-            autoComplete="new-password"
-            className="!rounded-xl h-10"
-          />
-          <Input
-            label="Confirm Secret"
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            error={pwdMismatch ? "Mismatch" : undefined}
-            autoComplete="new-password"
-            className="!rounded-xl h-10"
-          />
-        </div>
-
-        <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 p-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-               <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Supporting Attachment (Optional)</div>
-               <div className="mt-1 text-xs font-bold text-neutral-950 truncate">
-                  {idProof ? idProof.name : "Initialize identity verification scan"}
-               </div>
+      {step === "details" ? (
+        <form onSubmit={sendCode} className="mt-8 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required />
+            <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+            <Input label="Voter ID" value={voterId} onChange={(e) => setVoterId(e.target.value)} required />
+            <Input label="State / region" value={state} onChange={(e) => setState(e.target.value)} required />
+            <Input
+              label="Password"
+              type="password"
+              passwordToggle
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              hint="At least 8 characters"
+              autoComplete="new-password"
+              required
+            />
+            <Input
+              label="Confirm password"
+              type="password"
+              passwordToggle
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              error={pwdMismatch ? "Does not match" : undefined}
+              autoComplete="new-password"
+              required
+            />
+          </div>
+          {error ? (
+            <div className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-800" role="alert">
+              {error}
             </div>
-            <label className="shrink-0">
-              <div className="flex px-3 py-1.5 rounded-lg bg-white border border-neutral-200 text-[10px] font-bold text-brand-900 cursor-pointer hover:bg-neutral-50 shadow-sm">
-                {idProof ? "Replace" : "Upload File"}
-              </div>
-              <input
-                type="file"
-                className="hidden"
-                accept="image/*,application/pdf"
-                onChange={(e) => setIdProof(e.target.files?.[0] || null)}
-              />
-            </label>
-          </div>
-        </div>
-
-        {error ? (
-          <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-[11px] font-bold text-danger-800 uppercase tracking-wide" role="alert">
-            {error}
-          </div>
-        ) : null}
-
-        <div className="pt-2">
-          <Button type="submit" loading={loading} fullWidth size="lg" className="h-12 !rounded-xl font-bold shadow-lg shadow-brand-950/20 bg-brand-950 hover:bg-neutral-900 transition-all">
-            Initialize Enrollment
+          ) : null}
+          <Button type="submit" loading={loading} fullWidth size="lg" className="h-11 rounded-lg">
+            Send verification code
           </Button>
-        </div>
-
-        <div className="text-center pt-2">
-          <p className="text-xs font-bold text-neutral-400">
-            Registered?{" "}
-            <Link to="/login" className="ml-1 text-brand-900 decoration-brand-200 underline underline-offset-4">
-              Portal Access
-            </Link>
+        </form>
+      ) : (
+        <form onSubmit={finish} className="mt-8 space-y-4">
+          <p className="text-sm text-neutral-600">
+            Enter the 6-digit code sent to <span className="font-medium text-neutral-900">{email}</span>.
           </p>
-        </div>
-      </form>
+          <Input
+            label="Verification code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            required
+          />
+          {error ? (
+            <div className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-800" role="alert">
+              {error}
+            </div>
+          ) : null}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button type="button" variant="secondary" className="h-11 flex-1 rounded-lg" onClick={() => setStep("details")} disabled={loading}>
+              Back
+            </Button>
+            <Button type="submit" loading={loading} className="h-11 flex-1 rounded-lg">
+              Complete registration
+            </Button>
+          </div>
+        </form>
+      )}
+
+      <p className="mt-8 text-center text-sm text-neutral-500">
+        Already have an account?{" "}
+        <Link to="/login" className="font-medium text-brand-900 underline-offset-4 hover:underline">
+          Sign in
+        </Link>
+      </p>
     </div>
   );
 }

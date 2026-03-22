@@ -16,6 +16,12 @@ const env = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "2h",
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   UPLOADS_DIR: process.env.UPLOADS_DIR || "uploads",
+  SMTP_HOST: 'smtp.gmail.com',
+  SMTP_PORT: 587,
+  SMTP_SECURE: false,
+  SMTP_USER: 'iamdon8898@gmail.com',
+  SMTP_PASS: 'ipii uhjo gltt arsn',
+  SMTP_FROM: 'iamdon8898@gmail.com',
 };
 
 module.exports = { env };

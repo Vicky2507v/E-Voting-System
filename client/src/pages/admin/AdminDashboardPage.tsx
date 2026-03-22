@@ -60,38 +60,33 @@ export function AdminDashboardPage() {
     return (
       <div className="grid gap-6">
         <PageHeader
-          eyebrow="Voter Portal"
-          title="Citizen Dashboard"
-          description="Access the secure ballot terminal and track your participation status for the current election cycle."
+          title="Home"
+          description="Cast your vote from the ballot page when an election is open in your state."
           actions={
             <Link to="/app/ballot">
-              <Button className="!rounded-lg shadow-lg shadow-brand-900/10 font-bold">
-                <span>Access Ballot Terminal</span>
+              <Button className="h-10 rounded-lg">
+                <span>Go to ballot</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
           }
         />
 
-        <div className="grid gap-6 xl:grid-cols-2">
-          <Card className="p-8 border-neutral-200/60 shadow-shadow-soft">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-900 shadow-sm">
-              <Vote className="h-6 w-6" />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="border-neutral-200/80 p-6 shadow-sm">
+            <div className="grid h-10 w-10 place-items-center rounded-lg bg-brand-50 text-brand-900">
+              <Vote className="h-5 w-5" />
             </div>
-            <h3 className="mt-6 text-xl font-bold text-neutral-900">Deliberate Democracy</h3>
-            <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-500">
-              Our system ensures every voter has a clear view of certified candidates. Multi-step confirmation prevents accidental submissions.
-            </p>
+            <h3 className="mt-4 text-base font-semibold text-neutral-900">Voting</h3>
+            <p className="mt-2 text-sm text-neutral-600">Review candidates, then confirm your choice once.</p>
           </Card>
 
-          <Card className="p-8 border-neutral-200/60 shadow-shadow-soft">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-success-50 text-success-700 shadow-sm">
-              <ShieldCheck className="h-6 w-6" />
+          <Card className="border-neutral-200/80 p-6 shadow-sm">
+            <div className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-emerald-800">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-            <h3 className="mt-6 text-xl font-bold text-neutral-900">Cryptographic Integrity</h3>
-            <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-500">
-              Every vote is cryptographically signed and stored on a secure ledger. Your digital receipt serves as your official proof of participation.
-            </p>
+            <h3 className="mt-4 text-base font-semibold text-neutral-900">Receipt</h3>
+            <p className="mt-2 text-sm text-neutral-600">After voting, download your PDF receipt from the ballot screen.</p>
           </Card>
         </div>
       </div>
@@ -109,15 +104,11 @@ export function AdminDashboardPage() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader
-        eyebrow="Operations Management"
-        title="Admin Command Center"
-        description="Global monitoring of turnout metrics, election availability, and candidate coverage across all jurisdictions."
-      />
+      <PageHeader title="Dashboard" description="Election activity at a glance." />
 
       {error ? (
-        <div className="rounded-xl border border-danger-200 bg-danger-50/50 px-5 py-4 text-sm font-bold text-danger-800">
-          SYSTEM ERROR: {error}
+        <div className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-800" role="alert">
+          {error}
         </div>
       ) : null}
 
@@ -141,55 +132,22 @@ export function AdminDashboardPage() {
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              label="Turnout Metrics"
-              value={metrics?.totalVotes ?? 0}
-              detail="Verified ballots recorded."
-              icon={Vote}
-              accent="brand"
-            />
-            <StatCard
-              label="Active Cycles"
-              value={metrics?.activeElections ?? 0}
-              detail="Elections currently live."
-              icon={Activity}
-              accent="success"
-            />
-            <StatCard
-              label="Fleet Integrity"
-              value={metrics?.totalElections ?? 0}
-              detail="Total configured cycles."
-              icon={ShieldCheck}
-              accent="secondary"
-            />
-            <StatCard
-              label="Certified Roster"
-              value={metrics?.totalCandidates ?? 0}
-              detail="Total vetted candidates."
-              icon={Users}
-              accent="warning"
-            />
+            <StatCard label="Votes cast" value={metrics?.totalVotes ?? 0} detail="All elections" icon={Vote} accent="brand" />
+            <StatCard label="Active elections" value={metrics?.activeElections ?? 0} detail="Live or paused" icon={Activity} accent="success" />
+            <StatCard label="Total elections" value={metrics?.totalElections ?? 0} detail="Configured" icon={ShieldCheck} accent="secondary" />
+            <StatCard label="Candidates" value={metrics?.totalCandidates ?? 0} detail="Across elections" icon={Users} accent="warning" />
           </div>
 
           <Card className="border-neutral-200/60 shadow-shadow-soft overflow-hidden">
             <div className="bg-white p-6 sm:p-8">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-neutral-100 pb-6 mb-8">
-                <div>
-                  <h3 className="text-xl font-bold text-neutral-900">Election Node Analytics</h3>
-                  <p className="mt-1 text-sm font-medium text-neutral-500">
-                    Live telemetry stream synchronized via encrypted WebSockets.
-                  </p>
-                </div>
-                <Badge tone="brand" className="h-7 !px-4 !rounded-lg">Real-time Stream</Badge>
+              <div className="mb-6 flex flex-col gap-2 border-b border-neutral-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="text-lg font-semibold text-neutral-900">Overview chart</h3>
+                <Badge tone="brand">Live updates</Badge>
               </div>
 
               <div className="h-80 w-full">
                 {chartData.length === 0 ? (
-                  <EmptyState
-                    icon={BarChart3}
-                    title="Awaiting System Activity"
-                    description="Turnout telemetry and registry metrics will populate as elections commence."
-                  />
+                  <EmptyState icon={BarChart3} title="No data yet" description="Metrics appear when elections and votes exist." />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>

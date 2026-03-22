@@ -19,9 +19,20 @@ type AuthState = {
   loading: boolean;
 };
 
+export type CompleteRegistrationPayload = {
+  fullName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  voterId: string;
+  state: string;
+  code: string;
+};
+
 type AuthContextValue = AuthState & {
   login: (identifier: string, password: string) => Promise<void>;
-  register: (form: FormData) => Promise<void>;
+  requestRegistrationOtp: (email: string) => Promise<void>;
+  completeRegistration: (payload: CompleteRegistrationPayload) => Promise<void>;
   logout: () => void;
   refreshMe: () => Promise<void>;
 };
@@ -66,13 +77,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState({ token, user: res.data.user, loading: false });
   }, []);
 
-  const register = useCallback(async (form: FormData) => {
-    const res = await api.post("/api/auth/register", form, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    const token = res.data.token as string;
-    localStorage.setItem(LS_TOKEN, token);
-    setState({ token, user: res.data.user, loading: false });
+  const requestRegistrationOtp = useCallback(async (email: string) => {
+    await api.post("/api/auth/register/request-otp", { email });
+  }, []);
+
+  const completeRegistration = useCallback(async (payload: CompleteRegistrationPayload) => {
+    await api.post("/api/auth/register/complete", payload);
   }, []);
 
   const logout = useCallback(() => {
@@ -81,8 +91,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout, refreshMe }),
-    [state, login, register, logout, refreshMe]
+    () => ({
+      ...state,
+      login,
+      requestRegistrationOtp,
+      completeRegistration,
+      logout,
+      refreshMe,
+    }),
+    [state, login, requestRegistrationOtp, completeRegistration, logout, refreshMe]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -93,4 +110,3 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
-

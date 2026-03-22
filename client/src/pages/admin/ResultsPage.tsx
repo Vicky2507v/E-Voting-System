@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, PieChart as PieChartIcon, RefreshCw, Trophy, Vote } from "lucide-react";
+import { BarChart3, Download, PieChart as PieChartIcon, RefreshCw, Trophy, Vote } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -10,7 +10,9 @@ import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { StatCard } from "../../components/ui/StatCard";
 import { useAdminSocket } from "../../hooks/useAdminSocket";
-import { api } from "../../services/api";
+import { useAuth } from "../../contexts/AuthContext";
+import { useToast } from "../../contexts/ToastContext";
+import { api, downloadAuthenticatedPdf } from "../../services/api";
 import { formatStatusLabel } from "../../utils/format";
 
 type Election = { _id: string; title: string; state: string; status: string };
@@ -19,6 +21,8 @@ type CandidateStat = { _id: string; candidateName: string; partyName: string; vo
 const COLORS = ["#2563eb", "#06b6d4", "#10b981", "#f59e0b", "#f43f5e"];
 
 export function ResultsPage() {
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const [elections, setElections] = useState<Election[]>([]);
   const [electionId, setElectionId] = useState("");
   const [totalVotes, setTotalVotes] = useState(0);
@@ -80,16 +84,34 @@ export function ResultsPage() {
   const pieData = useMemo(() => byCandidate.map((c) => ({ name: c.candidateName, value: c.voteCount })), [byCandidate]);
   const leadingCandidate = byCandidate[0] || null;
 
+  async function downloadElectionPdf() {
+    if (!electionId) return;
+    try {
+      await downloadAuthenticatedPdf(`/api/monitoring/elections/${electionId}/results.pdf`, `results-${electionId}.pdf`);
+      showToast({ tone: "success", title: "PDF downloaded" });
+    } catch (err: any) {
+      showToast({ tone: "error", title: "Download failed", description: err?.message });
+    }
+  }
+
+  async function downloadStatePdf() {
+    try {
+      await downloadAuthenticatedPdf("/api/monitoring/results/state-summary.pdf", "results-by-state.pdf");
+      showToast({ tone: "success", title: "PDF downloaded" });
+    } catch (err: any) {
+      showToast({ tone: "error", title: "Download failed", description: err?.message });
+    }
+  }
+
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow="Tabulation Analytics"
-        title="Official Election Results"
-        description="Monitor cryptographic vote counts, verify candidate standings, and analyze turnout patterns across certified election cycles."
+        title="Results"
+        description="Totals by election. Export a PDF for the current election or (super admin) all states."
         actions={
-          <div className="flex w-full min-w-[300px] flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-            <div className="w-full min-w-[240px] sm:w-80">
-              <Select label="Filter by Election Cycle" value={electionId} onChange={(e) => setElectionId(e.target.value)} disabled={loadingElections}>
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-end">
+            <div className="w-full min-w-[220px] sm:w-72">
+              <Select label="Election" value={electionId} onChange={(e) => setElectionId(e.target.value)} disabled={loadingElections}>
                 {elections.map((e) => (
                   <option key={e._id} value={e._id}>
                     {e.title} ({e.state})
@@ -97,17 +119,27 @@ export function ResultsPage() {
                 ))}
               </Select>
             </div>
-            <Button variant="secondary" onClick={loadStats} loading={loadingStats} className="!h-11 !rounded-lg border-neutral-200">
+            <Button variant="secondary" onClick={loadStats} loading={loadingStats} className="h-10 rounded-lg border-neutral-200">
               <RefreshCw className="h-4 w-4" />
-              <span>Refresh Registry</span>
+              Refresh
             </Button>
+            <Button variant="secondary" onClick={downloadElectionPdf} disabled={!electionId} className="h-10 rounded-lg border-neutral-200">
+              <Download className="h-4 w-4" />
+              PDF (election)
+            </Button>
+            {user?.role === "SUPER_ADMIN" ? (
+              <Button variant="secondary" onClick={downloadStatePdf} className="h-10 rounded-lg border-neutral-200">
+                <Download className="h-4 w-4" />
+                PDF (by state)
+              </Button>
+            ) : null}
           </div>
         }
       />
 
       {error ? (
-        <div className="rounded-xl border border-danger-200 bg-danger-50/50 px-5 py-4 text-sm font-bold text-danger-800">
-          ANALYTICS ERROR: {error}
+        <div className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-800" role="alert">
+          {error}
         </div>
       ) : null}
 

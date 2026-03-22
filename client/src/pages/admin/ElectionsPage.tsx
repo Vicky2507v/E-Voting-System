@@ -116,7 +116,7 @@ export function ElectionsPage() {
       <PageHeader
         eyebrow="Lifecycle Operations"
         title="Election Registry & Schedule"
-        description="Configure new election cycles, monitor active polls, and manage the system lifecycle across all valid jurisdictions."
+        description="Manage election cycles and status."
         actions={
           <Button variant="secondary" onClick={load} loading={loading} className="!rounded-lg h-10 shadow-sm">
             <RefreshCw className="h-4 w-4" />
@@ -134,7 +134,7 @@ export function ElectionsPage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold text-neutral-900">Provision New Election</h2>
-                <p className="mt-1 text-sm font-medium text-neutral-500">Authorized personnel can initialize cryptographic election cycles.</p>
+                <p className="mt-1 text-sm font-medium text-neutral-500">Create a new election.</p>
               </div>
             </div>
 
@@ -165,7 +165,7 @@ export function ElectionsPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
             <div>
               <h3 className="text-xl font-bold text-neutral-900">Active Registry</h3>
-              <p className="mt-1 text-sm font-medium text-neutral-500">Official list of all recognized election cycles and their statuses.</p>
+              <p className="mt-1 text-sm font-medium text-neutral-500">Election cycles and statuses.</p>
             </div>
             <Badge tone="brand" className="h-7 !px-4 !rounded-lg">{items.length} Registered Cycles</Badge>
           </div>

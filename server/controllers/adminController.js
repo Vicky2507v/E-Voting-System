@@ -1,6 +1,27 @@
 const bcrypt = require("bcryptjs");
 const { User } = require("../models/User");
 
+async function listVoters(req, res) {
+  const { state, search, page = 1, limit = 25 } = req.validated.query;
+  const skip = (page - 1) * limit;
+  const query = { role: "VOTER", isActive: true };
+  if (req.user.role === "ADMIN") query.state = req.user.state;
+  if (state) query.state = state;
+  if (search) {
+    query.$or = [
+      { fullName: { $regex: search, $options: "i" } },
+      { email: { $regex: search, $options: "i" } },
+      { voterId: { $regex: search, $options: "i" } },
+    ];
+  }
+  const [voters, total] = await Promise.all([
+    User.find(query).select("-passwordHash").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    User.countDocuments(query),
+  ]);
+  const pages = Math.ceil(total / limit);
+  res.json({ voters, pagination: { page, limit, total, pages } });
+}
+
 async function listAdmins(req, res) {
   const admins = await User.find({ role: "ADMIN" }).select("-passwordHash").sort({ createdAt: -1 });
   res.json({ admins });

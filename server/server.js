@@ -22,6 +22,7 @@ const { candidateRoutes } = require("./routes/candidateRoutes");
 const { voteRoutes } = require("./routes/voteRoutes");
 const { notificationRoutes } = require("./routes/notificationRoutes");
 const { monitoringRoutes } = require("./routes/monitoringRoutes");
+const { communicationRoutes } = require("./routes/communicationRoutes");
 
 async function main() {
   await connectDb(env.MONGO_URI);
@@ -62,6 +63,7 @@ async function main() {
   app.use("/api/votes", voteRoutes);
   app.use("/api/notifications", notificationRoutes);
   app.use("/api/monitoring", monitoringRoutes);
+  app.use("/api/communications", communicationRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

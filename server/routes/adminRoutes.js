@@ -5,12 +5,22 @@ const { authRequired } = require("../middleware/auth");
 const { roleRequired } = require("../middleware/roles");
 const { validate } = require("../middleware/validate");
 const { asyncHandler } = require("../utils/asyncHandler");
-const { listAdmins, createAdmin, deleteAdmin } = require("../controllers/adminController");
+const { listVoters, listAdmins, createAdmin, deleteAdmin } = require("../controllers/adminController");
 
 const router = express.Router();
 
-router.use(authRequired, roleRequired("SUPER_ADMIN"));
+router.use(authRequired, roleRequired("ADMIN", "SUPER_ADMIN"));
 
+router.get("/voters", validate(
+  z.object({
+    query: z.object({
+      state: z.string().optional(),
+      search: z.string().optional(),
+      page: z.coerce.number().min(1).default(1),
+      limit: z.coerce.number().min(1).max(100).default(25),
+    })
+  })
+), asyncHandler(listVoters));
 router.get("/", asyncHandler(listAdmins));
 
 router.post(

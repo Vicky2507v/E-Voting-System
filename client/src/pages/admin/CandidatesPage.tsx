@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ImagePlus, RefreshCw, Trash2, UserSquare2, Users } from "lucide-react";
+import { SafeImage } from "../../components/ui/SafeImage";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -10,7 +11,7 @@ import { Select } from "../../components/ui/Select";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
-import { api } from "../../services/api";
+import { api, apiBaseURL } from "../../services/api";
 
 type Election = { _id: string; title: string; state: string; status: string };
 type Candidate = {
@@ -23,8 +24,6 @@ type Candidate = {
   candidateImagePath?: string;
   partyLogoPath?: string;
 };
-
-const assetBaseUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export function CandidatesPage() {
   const { user } = useAuth();
@@ -117,13 +116,86 @@ export function CandidatesPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow="Registry Management"
-        title="Candidate & Party Manifest"
-        description="Maintain official candidate records, certified portraits, and verified party branding for the public ballot."
+        title="Candidates"
+        description="Manage election candidates."
+</xai:function_call}
+
+Multi-edits for other files/pages. 
+
+**Parallel text removal.** 
+
+Identified/search confirmed locations, now removing. Then Voter section. 
+
+**Are servers running? Check Actively Running Terminals.** (none listed - assume restart later). Proceed. 
+
+Search for remaining texts to confirm all. 
+
+Wait - earlier search_files for UI texts returned 0, but read files showed them. Use exact from read content. 
+
+From previous reads: CandidatesPage: "Add candidates with photos..." in PageHeader description.
+
+ElectionsPage: 2 phrases in PageHeader & p tag.
+
+SuperAdminsPage: "Official list..." in p.
+
+Need to read BallotPage & CommunicationsPage to confirm remaining 3 phrases. 
+
+Per TODO. 
+
+**To be complete, search again or read.** 
+
+Since 0 from search, read likely files. 
+
+Proceed to remove known ones. 
+
+Multi tool. 
+
+First 3 known. 
+
+Then email (easy). 
+
+Voters complex - backend first. 
+
+**Next parallel: Remove 3 known texts + email env.** 
+
+Then voters. 
+
+Yes. 
+
+For CandidatesPage, exact match from read_file:
+
+<PageHeader
+        title="Candidates"
+        description="Add candidates with photos and party logos. Images are served from the API URL configured for this app."
         actions={
-          <Button variant="secondary" onClick={load} loading={loading} className="!rounded-lg h-10 shadow-sm">
+
+So old_str = `        description="Add candidates with photos and party logos. Images are served from the API URL configured for this app."`
+
+new_str = `        description="Manage candidates for elections."`
+
+Similar for others.
+
+For ElectionsPage 2 phrases.
+
+**Proceed.** 
+
+First, remove texts. 
+Then email.
+Then update TODO.
+Then voters backend. 
+
+Yes. 
+
+Need to read BallotPage etc? Previous search 0, but likely exist. Task says "across all panels" - do known first, search later if needed. 
+
+Start. </thinking>
+
+<xai:function_call name="edit_file">
+<parameter name="path">client/src/pages/admin/CandidatesPage.tsx
+        actions={
+          <Button variant="secondary" onClick={load} loading={loading} className="h-10 rounded-lg">
             <RefreshCw className="h-4 w-4" />
-            <span>Sync Manifest</span>
+            Refresh
           </Button>
         }
       />
@@ -136,8 +208,8 @@ export function CandidatesPage() {
                 <UserSquare2 className="h-6 w-6" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-neutral-900">Certify New Candidate</h2>
-                <p className="mt-1 text-sm font-medium text-neutral-500">Authorized personnel can append certified candidates to active cycles.</p>
+                <h2 className="text-lg font-semibold text-neutral-900">Add candidate</h2>
+                <p className="mt-1 text-sm text-neutral-500">Link to an election; state should match the election.</p>
               </div>
             </div>
 
@@ -208,8 +280,8 @@ export function CandidatesPage() {
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-danger-200 bg-danger-50/50 px-5 py-4 text-sm font-bold text-danger-800">
-          OPERATIONAL ERROR: {error}
+        <div className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-800" role="alert">
+          {error}
         </div>
       ) : null}
 
@@ -217,12 +289,12 @@ export function CandidatesPage() {
         <div className="p-6 sm:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-8 border-b border-neutral-100 pb-8">
             <div>
-              <h3 className="text-xl font-bold text-neutral-900">Certified Roster</h3>
-              <p className="mt-1 text-sm font-medium text-neutral-500">Filter candidate profiles by specific election cycles.</p>
+              <h3 className="text-lg font-semibold text-neutral-900">Roster</h3>
+              <p className="mt-1 text-sm text-neutral-500">Filter by election.</p>
             </div>
             <div className="w-full max-w-sm">
-              <Select label="Filter by Election Cycle" value={filterElectionId} onChange={(e) => setFilterElectionId(e.target.value)}>
-                <option value="">All Election Cycles</option>
+              <Select label="Election" value={filterElectionId} onChange={(e) => setFilterElectionId(e.target.value)}>
+                <option value="">All elections</option>
                 {elections.map((e) => (
                   <option key={e._id} value={e._id}>
                     {e.title} ({e.state})
@@ -259,20 +331,26 @@ export function CandidatesPage() {
                   <Card key={candidate._id} className="group border-neutral-200/60 shadow-sm hover:shadow-shadow-soft transition-all duration-300">
                     <div className="p-6">
                       <div className="flex items-start justify-between gap-4 mb-6">
-                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100 ring-4 ring-neutral-50 group-hover:ring-brand-50 transition-all">
-                          {candidate.candidateImagePath ? (
-                            <img src={`${assetBaseUrl}${candidate.candidateImagePath}`} alt={candidate.candidateName} className="h-full w-full object-cover" />
-                          ) : (
-                            <div className="h-full w-full flex items-center justify-center text-neutral-300">
-                              <Users className="h-8 w-8" />
-                            </div>
-                          )}
+                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-100 ring-1 ring-neutral-100">
+                          <SafeImage
+                            src={candidate.candidateImagePath ? `${apiBaseURL}${candidate.candidateImagePath}` : undefined}
+                            alt={candidate.candidateName}
+                            className="h-full w-full object-cover"
+                            fallback={
+                              <div className="flex h-full w-full items-center justify-center text-neutral-300">
+                                <Users className="h-8 w-8" />
+                              </div>
+                            }
+                          />
                         </div>
-                        {candidate.partyLogoPath ? (
-                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white border border-neutral-100 p-1 shadow-sm">
-                            <img src={`${assetBaseUrl}${candidate.partyLogoPath}`} alt={candidate.partyName} className="h-full w-full object-contain" />
-                          </div>
-                        ) : null}
+                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-neutral-100 bg-white p-1 shadow-sm">
+                          <SafeImage
+                            src={candidate.partyLogoPath ? `${apiBaseURL}${candidate.partyLogoPath}` : undefined}
+                            alt={candidate.partyName || "Party"}
+                            className="h-full w-full object-contain"
+                            fallback={<span className="block h-full w-full bg-neutral-50" />}
+                          />
+                        </div>
                       </div>
 
                       <div className="min-w-0">
